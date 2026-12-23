@@ -46,14 +46,31 @@ async function jump(page,selector) {
   await page.waitForTimeout(80);
 }
 async function layouts(browser,url,lang){
-  const p=await browser.newPage({reducedMotion:'reduce'});
+  const p=await browser.newPage({viewport:{width:320,height:844},reducedMotion:'reduce'});
   watch(p);
   await open(p,url);
   const cases=process.env.FAST?[320,390,768,1024,1440]:[320,344,360,375,380,385,386,390,393,412,430,480,540,600,640,720,760,761,768,800,820,879,900,901,960,1024,1080,1081,1152,1280,1366,1440,1536,1920,2560];
   for(const width of cases){
     const height=width<760?844:width<1081?900:Math.round(width*9/16);
     await p.setViewportSize({width,height});
-    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await p.waitForFunction(([w,h])=>innerWidth===w && innerHeight===h &&
+      matchMedia('(width: '+w+'px) and (height: '+h+'px)').matches,[width,height]);
+    await p.evaluate(async()=>{
+      await document.fonts.ready;
+      // Resizing across an aspect-ratio breakpoint can take an extra
+      // style/layout pass. Require three consecutive equivalent rectangles.
+      let previous='',stable=0;
+      for(let i=0;i<30;i++){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        const metrics=['.intro','.signal','.cta','.topbar'].map(sel=>{
+          const r=document.querySelector(sel).getBoundingClientRect();return [r.x,r.y,r.width,r.height];
+        }).flat().join(',');
+        if(previous===metrics)stable++;else stable=0;
+        if(stable>=2)return;
+        previous=metrics;
+      }
+      throw Error('Layout did not settle');
+    });
     const state=await p.evaluate(()=>{
       const root=document.documentElement;
       const rect=q=>document.querySelector(q).getBoundingClientRect();
