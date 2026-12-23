@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sirizhao.github.io/sitemap.xml

@@ -1,0 +1,158 @@
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { icon, mark, avatar } from '../src/icons.mjs';
+import { sections } from '../src/sections.mjs';
+
+const root=resolve(fileURLToPath(new URL('../docs/',import.meta.url)));
+const { rings }=createRequire(import.meta.url)('../docs/assets/geometry.js');
+const save=(name,text)=>writeFileSync(resolve(root,name),text.trim().replace(/[ \t]+$/gm,'')+'\n');
+const base='https://sirizhao.github.io/';
+const profile='https://github.com/SiriZhao';
+mkdirSync(resolve(root,'zh'),{recursive:true});
+mkdirSync(resolve(root,'assets/art'),{recursive:true});
+
+function still() {
+  const body=rings(0,0,.032,-.176,0).map(({points})=>{
+    const center=points[0].map((n,i)=>(n+points[18][i])/2);
+    const dx=points[0][0]-center[0],dy=points[0][1]-center[1];
+    const ex=points[9][0]-center[0],ey=points[9][1]-center[1];
+    return `<circle r="1" vector-effect="non-scaling-stroke" transform="matrix(${[dx,dy,ex,ey,...center.slice(0,2)].map(n=>n.toFixed(2)).join(' ')})"/>`;
+  }).join('\n');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-375 -294 750 588"><linearGradient id="g"><stop stop-color="#53efcf"/><stop offset="1" stop-color="#508fff"/></linearGradient><g stroke="url(#g)" stroke-width="1.35" fill="#07192c" fill-opacity=".65">${body}</g></svg>`;
+}
+
+function page(zh) {
+  const l=(en,cn)=>zh?cn:en;
+  const lang=l('en','zh-CN');
+  const prefix=zh?'../':'./';
+  const path=base+(zh?'zh/':'');
+  const title='Siri Zhao — AI Agent / Robotics / Software';
+  const description=l(
+    'Open-source projects and research by Siri Zhao. Explore AI agents, robotic perception, motion prediction and cross-platform software.',
+    'Siri Zhao 的开源软件与研究主页。探索 AI 智能体、机器人感知、运动预测和跨平台软件。'
+  );
+  const nav=[['home','Home','首页'],['projects','Projects','项目'],['research','Research','研究'],['toolkit','Toolkit','技术栈'],['about','About','关于']];
+  const navLinks=nav.map(([id,en,cn],i)=>`<a href="#${id}"${i?'':' aria-current="location"'}>${l(en,cn)}</a>`).join('');
+  const data={'@context':'https://schema.org','@type':'Person',name:'Siri Zhao',url:base,sameAs:[profile],knowsAbout:['AI Agent','Robotics','Software','Computer vision','Embedded systems'],affiliation:{'@type':'CollegeOrUniversity',name:'Nanjing Agricultural University'}};
+  return `<!doctype html>
+<html lang="${lang}" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>${title}</title>
+  <meta name="description" content="${description}">
+  <meta name="theme-color" content="#070e19">
+  <link rel="canonical" href="${path}">
+  <link rel="alternate" hreflang="en" href="${base}">
+  <link rel="alternate" hreflang="zh-CN" href="${base}zh/">
+  <link rel="alternate" hreflang="x-default" href="${base}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${path}">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${description}">
+  <meta property="og:locale" content="${l('en_US','zh_CN')}">
+  <meta property="og:image" content="${base}assets/share.png">
+  <meta property="og:image:alt" content="${l('Siri Zhao, AI Agent / Robotics / Software, with a blue and teal wireframe loop','Siri Zhao 的个人标志、三个技术方向与蓝绿色三维线框双环')}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
+  <script>try{if(localStorage.getItem('siri.theme')==='light')document.documentElement.dataset.theme='light'}catch{}document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="${prefix}assets/site.css">
+  <link rel="stylesheet" href="${prefix}assets/content.css">
+  <script type="application/ld+json">${JSON.stringify(data)}</script>
+  <script defer src="${prefix}assets/geometry.js"></script>
+  <script defer src="${prefix}assets/signal.js"></script>
+  <script defer src="${prefix}assets/site.js"></script>
+  <script defer src="${prefix}assets/research.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">${l('Skip to content','跳至正文')}</a>
+  <header class="masthead">
+    <div class="wrap topbar">
+      <a class="brand" href="#home" aria-label="${l('Siri Zhao, home','Siri Zhao，首页')}">${mark}<span>Siri Zhao</span></a>
+      <nav aria-label="${l('Main navigation','主导航')}" id="primary">${navLinks}</nav>
+      <div class="actions">
+        <a class="language" lang="${l('zh-CN','en')}" hreflang="${l('zh-CN','en')}" href="${l('./zh/index.html','../index.html')}" aria-label="${l('中文 · 切换至中文','EN · Switch to English')}">${icon('globe',17)}${l('中文','EN')}</a>
+        <div class="divider"></div>
+        <button type="button" class="plain theme" data-dark="${l('Use dark theme','切换为深色模式')}" data-light="${l('Use light theme','切换为浅色模式')}" aria-label="${l('Use light theme','切换为浅色模式')}">${icon('sun',21)}${icon('moon',21)}</button>
+        <button type="button" class="plain nav-trigger" aria-label="${l('Navigation menu','导航菜单')}" aria-expanded="false" aria-controls="primary">${icon('menu',23)}${icon('close',23)}</button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <noscript><div class="wrap plain-links">${navLinks}</div></noscript>
+    <section id="home" class="hero" aria-labelledby="name">
+      <div class="hero-ambient" aria-hidden="true"></div>
+      <div class="wrap hero-inner">
+        <div class="hero-body">
+          <div class="intro">
+            <div class="eyebrow location"><span class="beacon"></span>${l('Nanjing, China','中国 · 南京')}<span class="slash">/</span><span class="clock" aria-hidden="true">UTC+8</span></div>
+            <h1 id="name">Siri Zhao<span>.</span></h1>
+            <p class="disciplines" lang="en">AI Agent <i>/</i> Robotics <i>/</i> Software</p>
+            <p class="lead">${l('I build open-source tools for AI agents and study how robots track objects and predict their motion.','我为 AI 智能体开发开源工具，也研究机器人如何跟踪目标、预测运动。')}</p>
+            <div class="cta">
+              <a class="button primary" href="#projects">${l('Explore projects','探索项目')}${icon('down',19)}</a>
+              <a class="button secondary" href="${profile}" target="_blank" rel="noopener">${icon('github',20)}GitHub${icon('external',15)}</a>
+            </div>
+          </div>
+          <div class="visual">
+            <div class="plot" aria-hidden="true">
+              <div class="cross c1">+</div><div class="cross c2">+</div><div class="cross c3">+</div><div class="cross c4">+</div>
+            </div>
+            <div class="signal">
+              <img width="750" height="588" src="${prefix}assets/art/loop.svg" alt="">
+              <canvas width="750" height="588" role="img" tabindex="0" aria-label="${l('Interactive 3D curve. Drag or use arrow keys to rotate. Double-click or press Home to reset.','交互式三维曲线，拖动或用方向键旋转，双击或按 Home 复位。')}"></canvas>
+              <span class="drag-note eyebrow">${icon('drag',14)}${l('Drag to rotate','拖动旋转')}</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-foot">
+          <a href="#projects" class="scroll-note eyebrow">${icon('scroll',21)}${l('Scroll to explore','向下探索')}</a>
+          <div class="scene-controls" hidden>
+            <div class="scene-info eyebrow" aria-live="polite" aria-atomic="true">
+              <span class="figure">FIG. <b data-count>01</b></span>
+              <span class="line"></span><span data-caption data-names="${l('Signal loop|Trefoil knot|Toroidal helix','信号双环|三叶结|环面螺线')}">${l('Signal loop','信号双环')}</span>
+            </div>
+            <div class="scene-buttons">
+              <button type="button" class="plain" data-prev aria-label="${l('Previous shape','上一个形态')}">${icon('left',18)}</button>
+              <button type="button" class="plain" data-pause data-stop="${l('Pause motion','暂停动画')}" data-start="${l('Play motion','播放动画')}" aria-label="${l('Pause motion','暂停动画')}">${icon('pause',16)}${icon('play',16)}</button>
+              <button type="button" class="plain" data-next aria-label="${l('Next shape','下一个形态')}">${icon('right',18)}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    ${sections(l,zh,prefix)}
+  </main>
+</body>
+</html>`;
+}
+
+save('assets/avatar.svg',avatar);
+save('assets/favicon.svg',avatar.replace('width="460"', 'rx="101" width="460"'));
+save('assets/art/loop.svg',still());
+save('index.html',page(false));
+save('zh/index.html',page(true));
+save('robots.txt',`User-agent: *
+Allow: /
+Sitemap: ${base}sitemap.xml`);
+save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${base}</loc></url>
+  <url><loc>${base}zh/</loc></url>
+</urlset>`);
+save('404.html',`<!doctype html>
+<html lang="en" data-theme="dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>404 · Siri Zhao</title>
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/site.css">
+<style>main{min-height:100svh;display:grid;place-content:center;padding:28px}h1{font-size:clamp(86px,15vw,160px)}.eyebrow{color:var(--accent)}.wrap404{max-width:780px}p{color:var(--text)}.brand{margin-bottom:3rem}</style></head>
+<body><main><div class="wrap404"><a class="brand" href="/">${mark} Siri Zhao</a>
+<div class="eyebrow">Page not found</div><h1>404<span>.</span></h1>
+<p>This address doesn’t point to a page. <span lang="zh-CN">没有找到这个页面。</span></p>
+<div class="cta"><a class="button primary" href="/">Home ${icon('right',18)}</a><a class="button secondary" href="/zh/" lang="zh-CN">中文首页 ${icon('right',18)}</a></div>
+</div></main></body></html>`);

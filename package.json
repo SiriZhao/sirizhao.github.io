@@ -1,0 +1,19 @@
+{
+  "name": "sirizhao-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Siri Zhao — AI Agent / Robotics / Software",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/server.cjs",
+    "check": "node tests/check.mjs",
+    "test": "npm run check && node tests/browser.cjs",
+    "motion": "node tests/motion.cjs",
+    "share": "node scripts/share.cjs"
+  },
+  "engines": { "node": ">=20" },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.62.1"
+  }
+}

@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import {readFileSync, readdirSync, existsSync, statSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {projects,toolkit} from '../src/profile.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const doc=resolve(root,'docs');
+const read=p=>readFileSync(resolve(doc,p),'utf8');
+const counts={};
+function check(name,condition,context=''){
+  assert.equal(Boolean(condition),true,name+' '+context);
+  counts[name]=(counts[name]||0)+1;
+}
+const outputs=['index.html','zh/index.html','assets/art/loop.svg','assets/avatar.svg','assets/favicon.svg','robots.txt','sitemap.xml','404.html'];
+const before=outputs.map(read);
+execFileSync(process.execPath,['scripts/build.mjs'],{cwd:root});
+outputs.forEach((name,i)=>check('rebuild',before[i]===read(name),name));
+const urls=new Set();
+for(const [i,name] of ['index.html','zh/index.html'].entries()){
+  const html=read(name);
+  const l=(a,b)=>i?b:a;
+  const ids=Array.from(html.matchAll(/\bid="([^"]+)"/g),m=>m[1]);
+  check('unique ids',new Set(ids).size===ids.length,name);
+  check('language',html.includes('lang="'+l('en','zh-CN')+'"'),name);
+  check('keywords',html.includes('AI Agent <i>/</i> Robotics <i>/</i> Software'),name);
+  check('identity',html.includes('Siri Zhao')&&!html.includes('Applied AI'),name);
+  for(const m of html.matchAll(/(?:href|src)="([^"]+)"/g)){
+    const u=m[1];
+    if(u.startsWith('#')){check('anchors',ids.includes(u.substring(1)),u);continue;}
+    if(u.startsWith('https:')){
+      const parsed=new URL(u);
+      check('origin',['github.com','sirizhao.github.io'].includes(parsed.hostname),u);
+      urls.add(u);continue;
+    }
+    const p=resolve(doc,dirname(name),u);
+    check('local resources',existsSync(p)&&statSync(p).isFile(),u);
+  }
+  for(const p of projects(l)){
+    check('project',html.includes('id="project-'+p.id+'"')&&html.includes('github.com/SiriZhao/'+p.repo+'"')&&html.includes(p.version),p.id);
+  }
+  for(const [,title,tools] of toolkit(l)){
+    check('area',html.includes(title),title);
+    tools.split('|').forEach(t=>check('tool',html.includes('>'+t+'</span>'),t));
+  }
+  check('no third-party runtime',!/<(?:img|script|video|iframe)[^>]+src="https?:/i.test(html));
+  const json=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);
+  check('structured data',json.name==='Siri Zhao'&&json.sameAs[0]==='https://github.com/SiriZhao');
+}
+const activity=JSON.parse(read('../src/activity.json'));
+check('daily counts',activity.counts.length===activity.levels.length &&
+      activity.counts.reduce((a,b)=>a+b,0)===activity.total && (Date.parse(activity.end)-Date.parse(activity.start))/86400000===activity.counts.length-1);
+const study=JSON.parse(read('../src/study.json'));
+check('paired historical data',study.higherCagr.length===60 &&
+  study.higherCagr.split('1').length===43 && study.lowerTurnover==='1'.repeat(60) &&
+  [...study.pricedExits].filter(n=>n==='1').length===48 &&
+  [...study.higherCagr].filter((n,i)=>n==='1'&&study.pricedExits[i]==='1').length===34);
+const replay=readFileSync(resolve(doc,'assets/pestmotion.mp4'));
+const blob=createHash('sha1').update('blob '+replay.length+'\0').update(replay).digest('hex');
+check('original video',blob==='fd6985106935dacfb8371f11ded9dfe4e916f898');
+const share=readFileSync(resolve(doc,'assets/share.png'));
+check('social preview',share.readUInt32BE(16)===1200&&share.readUInt32BE(20)===630);
+const geo=createRequire(import.meta.url)('../docs/assets/geometry.js');
+for(let kind=0;kind<3;kind++){
+  const a=geo.frame(kind,0),b=geo.frame(kind,geo.TAU);
+  check('closed path',Math.hypot(...a.point.map((n,i)=>n-b.point[i]))<1e-8);
+  for(let j=0;j<288;j++){
+    const f=geo.frame(kind,j*geo.TAU/288);
+    const dot=f.axis.reduce((total,n,i)=>total+n*f.other[i],0);
+    check('orthonormal frames',f.radius>0&&Math.abs(dot)<1e-7&&Math.abs(Math.hypot(...f.axis)-1)<1e-7&&Math.abs(Math.hypot(...f.other)-1)<1e-7);
+  }
+}
+for(const file of readdirSync(doc,{recursive:true})){
+  if(/\.(js|html|css|svg|xml|txt)$/.test(file)){
+    check('public text',!/(?:gh[pousr]_|sk-)[a-zA-Z0-9_-]{20}|PRIVATE KEY|[A-Z]:[\\/]Users[\\/]|localhost:|127\.0\.0\.1|TODO|FIXME/.test(read(file)),file);
+  }
+  if(file.endsWith('.js')) execFileSync(process.execPath,['--check',resolve(doc,file)]);
+}
+console.log(JSON.stringify({checks:counts,urls:urls.size}));
