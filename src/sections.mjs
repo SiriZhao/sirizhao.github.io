@@ -63,7 +63,7 @@ function research(l,prefix){
     <div class="wrap">
       ${kicker('02',l('Research · Computer vision','科研 · 计算机视觉'))}
       <div class="section-head"><h2 id="research-heading">PestMotion</h2>
-        ${external(l(github+'#user-content-02--pestmotion',github+'/SiriZhao/blob/main/README.zh-CN.md#02--pestmotion'),l('Research notes','研究笔记'))}
+        ${external(github+'/SiriZhao/blob/main/'+l('README.md','README.zh-CN.md')+'#02--pestmotion',l('Research notes','研究笔记'))}
       </div>
       <div class="research-grid">
         <div class="workbench">

@@ -27,6 +27,8 @@ for(const [i,name] of ['index.html','zh/index.html'].entries()){
   check('language',html.includes('lang="'+l('en','zh-CN')+'"'),name);
   check('keywords',html.includes('AI Agent <i>/</i> Robotics <i>/</i> Software'),name);
   check('identity',html.includes('Siri Zhao')&&!html.includes('Applied AI'),name);
+  const notes='https://github.com/SiriZhao/SiriZhao/blob/main/'+l('README.md','README.zh-CN.md')+'#02--pestmotion';
+  check('localized research notes',html.includes('href="'+notes+'"'),name);
   for(const m of html.matchAll(/(?:href|src)="([^"]+)"/g)){
     const u=m[1];
     if(u.startsWith('#')){check('anchors',ids.includes(u.substring(1)),u);continue;}
