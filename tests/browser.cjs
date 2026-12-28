@@ -78,6 +78,7 @@ async function layouts(browser,url,lang){
       if(root.scrollWidth>root.clientWidth+1)issues.push('page overflow '+root.scrollWidth);
       if(Math.abs(rect('.cta a:first-child').top-rect('.cta a:nth-child(2)').top)>1)issues.push('cta wraps');
       const els=['.lead','.project-card h3','.tools','.slider','.modal-tools','.scene-controls','.disciples','.disciplines','h1','.hero-foot','.sim-actions','.repo-tile','.area','.key','.clock','.location','.choices','.topbar','.interests','.graphic','.study','.connect','.footer-bar','.calendar','.contact-links'];
+      els.push('.areas','.area-label','.area-project','.area-tools','.oss-card','.oss-header','.oss-grid','.oss-keys','.oss-links');
       document.querySelectorAll(els.join(',')).forEach(el=>{
         if(el.clientWidth&&el.scrollWidth>el.clientWidth+2)issues.push(el.className+' overflows '+(el.scrollWidth-el.clientWidth));
       });
@@ -277,19 +278,34 @@ async function interactions(browser,url,lang,mobile){
   }
   await p.keyboard.press('/');
   equal('filter shortcut',await p.evaluate(()=>document.activeElement.id),'filter');
+  const table=p.getByRole('table',{name:lang==='en'?'Technical toolkit':'技术栈'});
+  equal('table columns',await table.getByRole('columnheader').count(),3);
+  equal('table areas',await table.getByRole('rowheader').count(),11);
+  equal('table project links',await table.getByRole('link').count(),11);
   await q('#filter').fill('rOs2');
   equal('filter match',await q('.area:visible').count(),1);
+  equal('tool highlight',await q('.area:visible .hit').innerText(),'ROS 2 Jazzy');
+  await q('#filter').fill('wasm');
+  ok('tool shorthand',await q('.area:visible .tools .hit').filter({hasText:'WebAssembly'}).count()>0);
+  await q('#filter').fill('PestMotion');
+  ok('project filter',await q('.area:visible').count()>0&&await q('.area:visible .area-project').evaluateAll(cells=>cells.every(c=>c.textContent.includes('PestMotion'))));
+  await q('#filter').fill(lang==='en'?'encryption':'代码加密');
+  equal('code protection filter',await q('.area:visible').count(),1);
+  equal('code protection example',await q('.area:visible .area-project').innerText().then(t=>t.trim()),'CodeTrail');
   await q('#filter').fill('no-such-library-123');
   ok('filter empty',await q('.empty').isVisible());
   await q('#filter').fill('');
-  equal('filter restored',await q('.area:visible').count(),10);
+  equal('filter restored',await q('.area:visible').count(),11);
   await jump(p,'#toolkit');
   await shot(p,id+'-toolkit');
-  for(let i=0;i<10;i++){
+  for(let i=0;i<11;i++){
     const row=q('.area').nth(i);
-    await row.locator('summary').click();
+    if(i===0)await row.locator('summary').press('Enter');
+    else await row.locator('summary').click();
     ok('tool disclosure',await row.locator('p').isVisible());
+    ok('expanded row fits',await row.locator('p').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
     await row.locator('summary').click();
+    ok('tool collapse',await row.locator('p').isHidden());
   }
   await jump(p,'#about');
   await shot(p,id+'-about');
@@ -298,20 +314,34 @@ async function interactions(browser,url,lang,mobile){
   // Browser automation can try to center a sticky header before a locator
   // click, scrolling up by half the viewport and changing the active section.
   // Click its actual visible position, as a reader would.
-  const toggleLanguage=async()=>{
-    await p.waitForFunction(()=>document.querySelector('.language').hash==='#about');
+  const toggleLanguage=async(hash)=>{
+    await p.waitForFunction(expected=>document.querySelector('.language').hash===expected,hash);
     const r=await q('.language').boundingBox();
     assert(r.y>0&&r.y+r.height<viewport.height);
     if(mobile)await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
     else await p.mouse.click(r.x+r.width/2,r.y+r.height/2);
   };
-  await toggleLanguage();
-  await p.waitForFunction(expected=>document.documentElement.lang===expected,lang==='en'?'zh-CN':'en');
-  await p.waitForTimeout(140);
-  equal('language retains section',new URL(p.url()).hash,'#about');
-  await toggleLanguage();await p.waitForFunction(expected=>document.documentElement.lang===expected,lang);
-  equal('return retains section',new URL(p.url()).hash,'#about');
-  equal('language round trip',await q('html').getAttribute('lang'),lang);
+  for(const hash of ['#about','#open-source']){
+    if(hash==='#open-source'){
+      await p.evaluate(()=>{location.hash='#open-source'});
+      await p.waitForFunction(()=>document.querySelector('.language').hash==='#open-source');
+      equal('contribution parent nav',await q('nav [aria-current]').getAttribute('href'),'#about');
+      equal('contribution links',await q('#open-source a[href^="https://github.com/farion1231/cc-switch/"]').count(),3);
+      equal('submitted contribution',await q('.oss-status').innerText(),lang==='en'?'PR submitted':'已提交 PR');
+      await shot(p,id+'-open-source');
+    }
+    for(const locale of [lang==='en'?'zh-CN':'en',lang]){
+      await toggleLanguage(hash);
+      await p.waitForFunction(expected=>document.documentElement.lang===expected,locale);
+      await p.waitForFunction(h=>document.querySelector('.language').hash===h,hash);
+      equal('language retains section',new URL(p.url()).hash,hash);
+      ok('translated target in view',await q(hash).evaluate(el=>{
+        const {top,bottom}=el.getBoundingClientRect();
+        return top<innerHeight&&bottom>document.querySelector('.masthead').getBoundingClientRect().bottom;
+      }));
+    }
+    equal('language round trip',await q('html').getAttribute('lang'),lang);
+  }
   await click('.footer-bar a:last-child');
   await p.waitForTimeout(100);
   equal('back to top',await p.evaluate(()=>Math.round(scrollY)),0);
@@ -337,7 +367,10 @@ async function fallback(browser,url){
   ok('static fallback',await plain.locator('.signal img').evaluate(el=>el.naturalWidth>0));
   equal('no-js projects',await plain.locator('.project-card a[href^="https://github.com/"]').count(),4);
   ok('no-js replay',await plain.locator('video').isVisible());
-  ok('no-js details',await plain.locator('.area').first().isVisible());
+  equal('no-js table',await plain.locator('#toolkit-table tbody tr').count(),11);
+  await plain.locator('.area summary').first().click();
+  ok('no-js details',await plain.locator('.area p').first().isVisible());
+  ok('no-js contribution',await plain.locator('#open-source a[href$="/pull/11056"]').isVisible());
   await plain.close();
 }
 (async()=>{

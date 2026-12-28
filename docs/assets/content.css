@@ -132,17 +132,26 @@ summary:hover,.area summary:hover .icon-plus{color:var(--accent)}
 .filter input{background:transparent;border:0;width:clamp(140px,13vw,220px);font-size:14px;outline:0;color:var(--fg)}
 .filter input::placeholder{color:var(--dim)}
 kbd{font:400 12px/1.5 var(--mono);padding:0 6px;border:1px solid color-mix(in srgb,var(--line) 75%,var(--dim));border-radius:4px}
-.areas{--column:clamp(230px,22vw,345px)}
-.area summary{display:grid;grid-template-columns:var(--column) 1fr 27px;padding:24px 3px;gap:18px}
-.area-label{gap:17px;font-size:17px;line-height:1.35;font-weight:660}
+.areas{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);text-align:left}
+.areas :is(th,td){text-align:start;padding:10px clamp(12px,1.55vw,24px);vertical-align:middle}
+.areas thead th{font-size:13px;font-weight:670;color:var(--text);background:var(--subtle);padding-block:14px}
+.areas thead th:first-child{width:25%;border-top-left-radius:var(--radius)}
+.areas thead th:nth-child(2){width:21%}
+.areas thead th:last-child{border-top-right-radius:var(--radius)}
+.area :is(th,td){border-top:1px solid var(--line)}
+.area-label{gap:12px;line-height:1.4;font-size:clamp(15px,1.15vw,18px);font-weight:670}
 .area-label .icon{color:var(--blue)}
-.area[open] .area-label,.area[open] .area-label .icon{color:var(--accent)}
-.tools{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center;line-height:1.6;color:var(--text);font:400 clamp(12px,1vw,15px)/1.5 var(--mono)}
-.tools span{white-space:nowrap}
-.tools span.hit{color:var(--accent)}
-.area>div{padding:0 30px 23px calc(var(--column) + 21px);max-width:92%;font-size:15px}
-.area .text-link{color:var(--blue);padding-bottom:0}
-.empty{color:var(--text);padding:20px 0}
+.area:has(details[open]) .area-label,.area:has(details[open]) .area-label .icon{color:var(--accent)}
+.area .text-link{font-size:clamp(13px,1vw,15px);min-height:42px;color:var(--blue);line-height:1.4}
+.area .text-link:hover{color:var(--accent)}
+.area details{border:0}
+.area summary{min-height:46px;padding-block:8px}
+.tools{display:flex;gap:7px 17px;flex-wrap:wrap;align-items:center;color:var(--text);font:400 clamp(12px,1vw,15px)/1.55 var(--mono)}
+.tools span{overflow-wrap:anywhere}
+.tools span.hit{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.area p{font-size:clamp(14px,1.04vw,16px);padding:4px 28px 12px 0;max-width:72ch}
+.area-result.empty{color:var(--text);padding:20px 0}
+.area-sr,.area-result:not(.empty){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* About and the public contribution snapshot */
 .about-grid{grid-template-columns:1.15fr .85fr;gap:clamp(44px,7vw,124px);align-items:center}
 .about-grid p,.connect p{font-size:clamp(15px,1.16vw,18px);margin-top:17px}
@@ -200,15 +209,15 @@ html:not(.js) [data-display=clip][hidden]{display:block!important}
   .workbench{padding:19px}
   .workbench .eyebrow{display:none}
   .contact-links{flex-wrap:nowrap}
-  .area summary{padding:20px 0}
+  .areas thead th:first-child{width:27%}
+  .areas thead th:nth-child(2){width:22%}
 }
 @media (max-width:900px){
   .research-grid{grid-template-columns:1fr}
   .about-grid{gap:35px}
   .study .question{max-width:30em}
   .study details p{max-width:70ch}
-  .areas{--column:195px}
-  .area-label{font-size:15px;gap:11px}
+  .area-label{font-size:14px;gap:9px}
   .area-label .icon{width:19px}
   .repo-tile{padding:20px;gap:13px}
   .repo-tile p{font-size:13px}
@@ -230,12 +239,18 @@ html:not(.js) [data-display=clip][hidden]{display:block!important}
   .tags{gap:6px}
   .tags li{font-size:11px;padding:3px 7px}
   .version{font-size:10px;top:8px;right:12px}
-  .tools{gap:7px 15px;font-size:12px}
-  .area summary{grid-template-columns:1fr 25px;gap:14px}
-  .area-label{font-size:17px}
-  .area summary .icon-plus{grid-area:1/2}
-  .tools{grid-column:1/-1}
-  .area>div{padding:0 0 20px;max-width:100%;font-size:14px}
+  /* Keep the header associations when the tools move below each row title. */
+  .areas,.areas tbody{display:block}
+  .areas thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .area{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:10px 16px}
+  .area+.area{border-top:1px solid var(--line)}
+  .areas :is(th,td){padding:0;border:0}
+  .area-label{font-size:15px;overflow-wrap:anywhere}
+  .area-project .text-link{gap:5px;font-size:12px}
+  .area-tools{grid-column:1/-1}
+  .area summary{gap:12px}
+  .tools{gap:6px 15px;font-size:12px}
+  .area p{padding:4px 0 10px}
   .question{font-size:23px}
   .sim-actions{gap:10px}
   .workbench{padding:15px}
@@ -259,6 +274,9 @@ html:not(.js) [data-display=clip][hidden]{display:block!important}
   .footer-bar .mark{width:21px}
 }
 @media (max-width:540px){
+  .area{padding-inline:13px;gap:0 8px}
+  .area-label{gap:7px;font-size:14px}
+  .area-project .text-link .icon{width:13px}
   .section-head:has(.filter){flex-direction:column;align-items:stretch;gap:22px}
   .filter input{width:100%;font-size:16px;min-width:0}
   .filter kbd{display:none}
@@ -293,4 +311,35 @@ html:not(.js) [data-display=clip][hidden]{display:block!important}
   .stats{gap:12px}
   .stats strong{font-size:15px}
   .demo pre{font-size:13px}
+}
+
+/* Open source contributions */
+.oss-card{margin-top:clamp(46px,5vw,84px);padding:clamp(21px,2.6vw,40px);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.oss-header,.oss-header h3,.oss-keys,.oss-keys span,.oss-links{display:flex;align-items:center}
+.oss-header{justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.oss-header h3{gap:12px;font-size:19px}
+.oss-header .icon{color:var(--accent)}
+.oss-status{font:400 12px/1.5 var(--mono);color:var(--blue);background:var(--subtle);padding:4px 10px;border-radius:6px}
+.oss-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(28px,4vw,68px)}
+.oss-grid h4{font-size:clamp(19px,1.55vw,24px);line-height:1.4}
+.oss-grid p{font-size:clamp(14px,1.05vw,16px);line-height:1.75;color:var(--text);margin:12px 0 9px;text-wrap:pretty}
+.oss-links{gap:0 24px;flex-wrap:wrap}
+.oss-card .text-link{font-size:13px;min-height:40px}
+.oss-links .text-link:first-child{color:var(--accent)}
+.oss-card .text-link:hover{text-decoration:underline;text-underline-offset:4px}
+.oss-example{padding-left:clamp(28px,4vw,68px);border-left:1px solid var(--line)}
+.oss-keys{gap:10px;color:var(--dim);font:400 15px/1 var(--mono)}
+.oss-keys span{gap:8px;border:1px solid var(--line);border-radius:7px;padding:6px 10px;color:var(--text)}
+.oss-keys small{color:var(--dim);font-size:11px}
+.oss-keys span:last-child{color:var(--accent);border-color:currentColor}
+.oss-keys span:last-child small{color:inherit}
+@media (max-width:760px){
+  .oss-card{margin-top:32px;padding:18px}
+  .oss-header{margin-bottom:18px}
+  .oss-header h3{font-size:16px}
+  .oss-grid{grid-template-columns:1fr;gap:15px}
+  .oss-example{padding:20px 0 0;border-left:0;border-top:1px solid var(--line)}
+  .oss-keys{gap:7px}
+  .oss-keys span{padding:6px 8px;gap:6px}
+  .oss-links{column-gap:16px}
 }

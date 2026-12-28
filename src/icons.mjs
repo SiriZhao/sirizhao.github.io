@@ -31,6 +31,7 @@ const paths = {
   check:'<path d="m4 12 5 5L20 6"/>',
   branch:'<circle cx="6" cy="5" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="6" cy="19" r="2.4"/><path d="M6 7.5v9m12-8C18 15 6 10 6 16"/>',
   reset:'<path d="M3 4v6h6M3 10a9 9 0 1 1 1.4 7"/>',
+  lock:'<rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14.3v2.5"/>',
   target:'<path d="M2 9V3h6m8 0h6v6M2 15v6h6m8 0h6v-6"/><circle cx="12" cy="12" r="4"/>',
 };
 

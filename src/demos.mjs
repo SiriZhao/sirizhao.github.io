@@ -30,7 +30,7 @@ function trace(l) {
     </svg>
     <div class="trace-readout"><code data-result-code>dist[1] = ∞</code><span data-step-label>1 / 3</span></div>
     <input type="range" min="0" max="2" step="1" value="0" aria-label="${l('Algorithm step','算法步骤')}">
-    <div class="step-row">${[l('Start at node 0. The distance to node 1 is still unknown.','从节点 0 出发。此时到节点 1 的距离仍然未知。'),l('The direct route costs 9. The cost to reach node 2 is only 1, so we visit it next.','直达节点 1 的代价是 9。到节点 2 只需要 1，下一步先访问它。'),l('Going via node 2 costs 1 + 2 = 3. Update the distance to node 1 and remember the new path.','经节点 2 到达的代价是 1 + 2 = 3。更新节点 1 的距离，并记录新的路径。')].map((p,i)=>`<p data-result="${i}"${i?' hidden':''}>${p}</p>`).join('')}
+    <div class="step-row">${[l('Start at node 0. We’ll look for a path to node 1.','从节点 0 出发。试着找出到节点 1 的最短路。'),l('The direct route costs 9. It costs 1 to reach node 2, so we visit it next.','直达节点 1 的代价是 9。到节点 2 只需要 1，下一步先访问它。'),l('Going via node 2 costs 1 + 2 = 3. Update the distance to node 1 and remember the new path.','经节点 2 到达的代价是 1 + 2 = 3。更新节点 1 的距离，并记录新的路径。')].map((p,i)=>`<p data-result="${i}"${i?' hidden':''}>${p}</p>`).join('')}
       <button class="plain bordered" type="button" data-step aria-label="${l('Next step or restart','下一步或重新开始')}">${icon('right',17)}</button>
     </div>
   </div>`;
@@ -39,18 +39,18 @@ function experiments(l) {
   const counts=[study.lowerTurnover,study.higherCagr,
     [...study.higherCagr].filter((_,i)=>study.pricedExits[i]==='1').join('')];
   const notes=[
-    l('All 60 pairs showed lower turnover with the rank buffer. The median relative reduction was 34.61%.','60 对历史比较的换手都下降了，换手相对降幅的中位数为 34.61%。'),
-    l('Annualized net returns increased in 42 of the 60 paired runs. Lower turnover alone did not guarantee higher returns.','60 对比较中有 42 对的年化净收益提高。换手下降并不保证收益提高。'),
-    l('Removing pairs with an unpriced exit on either side leaves 48 comparisons. In 34, annualized net returns increased.','排除任一侧存在无法定价退出的比较后，保留 48 对，其中 34 对的年化净收益提高。')
+    l('Keeping stocks a few places below the cutoff reduced turnover in all 60 comparisons. The median reduction was 34.61%.','持仓跌出入选线几名时再多留一阵，60 组对照的换手率都下降了，降幅中位数为 34.61%。'),
+    l('Annualized net returns increased in 42 of the 60 paired runs.','60 对比较中有 42 对的年化净收益提高。'),
+    l('In the 48 pairs with prices for every exit, 34 showed higher annualized net returns.','有 48 组对照能查到每一笔卖出的价格，其中 34 组的年化净收益有所提高。')
   ];
   return `<div class="demo" data-demo="study">
-    <h4>${l('What changed with a rank buffer?','加入排名缓冲后，有哪些变化？')}</h4>
-    <div class="choices">${choice(0,l('Lower turnover','换手下降'),true)}${choice(1,l('Higher returns','收益提高'))}${choice(2,l('Priced exits only','仅保留可定价样本'))}</div>
+    <h4>${l('Earlier study · What if we wait to sell?','早期实验 · 跌出排名后，晚一点卖会怎样？')}</h4>
+    <div class="choices">${choice(0,l('Lower turnover','换手下降'),true)}${choice(1,l('Higher returns','收益提高'))}${choice(2,l('Known exit prices','卖价完整的样本'))}</div>
     ${counts.map((bits,i)=>`<div data-result="${i}"${i?' hidden':''}>
       <div class="stats"><div class="stat-pips" aria-hidden="true">${[...bits].map(v=>`<i class="bit-${v}"></i>`).join('')}</div>
       <strong>${bits.replaceAll('0','').length} / ${bits.length}</strong></div>
       <p>${notes[i]}</p></div>`).join('')}
-    <p class="fine">${l('One square per historical pair. Shared data means these counts cannot be read as success probabilities.','每格代表一对历史比较。各组共享数据，次数不能解释为成功概率。')}</p>
+    <p class="fine">${l('Each square compares two runs from the v0.6.0 study. They differ in how far a stock can fall in the rankings before it’s sold.','每格对应 v0.6.0 研究中的一组对照，两次回测的区别在于持仓排名跌到第几名时卖出。')}</p>
   </div>`;
 }
 function recall(l) {
@@ -61,7 +61,7 @@ function recall(l) {
 console.log(score ?? 5);</code></pre>
     <div class="choices">${choice(0,'0')}${choice(1,'5')}${choice(2,'undefined')}</div>
     <div class="feedback" aria-live="polite">${[
-      l('Correct. The ?? operator keeps zero. It only uses the fallback for null or undefined.','答对了。?? 保留零值，只在左侧为 null 或 undefined 时使用默认值。'),
+      l('Correct. The ?? operator keeps zero. It uses the fallback for null or undefined.','答对了。?? 保留零值，只在左侧为 null 或 undefined 时使用默认值。'),
       l('That would be true for score || 5. Check which two values trigger ?? and try again.','如果写成 score || 5，才会得到 5。想想哪两种值会触发 ??，再试一次。'),
       l('The variable has already been assigned a numeric value. Look again at the first line.','变量已经被赋予一个数值。再看一下第一行。')
     ].map((p,i)=>`<p data-result="${i}" hidden>${p}</p>`).join('')}</div>
