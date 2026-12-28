@@ -92,7 +92,7 @@ function page(zh) {
             <div class="eyebrow location"><span class="beacon"></span>${l('Nanjing, China','中国 · 南京')}<span class="slash">/</span><span class="clock" aria-hidden="true">UTC+8</span></div>
             <h1 id="name">Siri Zhao<span>.</span></h1>
             <p class="disciplines" lang="en">AI Agent <i>/</i> Robotics <i>/</i> Software</p>
-            <p class="lead">${l('I build open-source tools for AI agents and study how robots track objects and predict their motion.','我为 AI 智能体开发开源工具，也研究机器人如何跟踪目标、预测运动。')}</p>
+            <p class="lead">${l('I’m an undergraduate building open-source tools for AI agents and studying how robots predict motion.','我是南京农业大学的本科生。我为 AI 智能体开发开源工具，也研究机器人怎样预测目标的运动轨迹。')}</p>
             <div class="cta">
               <a class="button primary" href="#projects">${l('Explore projects','探索项目')}${icon('down',19)}</a>
               <a class="button secondary" href="${profile}" target="_blank" rel="noopener">${icon('github',20)}GitHub${icon('external',15)}</a>

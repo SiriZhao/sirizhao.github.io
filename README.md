@@ -6,12 +6,12 @@
 
 [![Siri Zhao and the interactive blue-green signal loop](docs/assets/share.png)](https://sirizhao.github.io/)
 
-The site brings together six open-source projects and PestMotion, an undergraduate research project on perception and motion prediction. The landing page turns the linked rings from my profile banner into an interactive 3D curve. Drag the shape, rotate it with the arrow keys or switch to a trefoil knot or a toroidal helix. Double-click or press Home to reset the view.
+The site brings together six software projects, an [upstream contribution to CC Switch](https://github.com/farion1231/cc-switch/pull/11056) and PestMotion, an undergraduate research project on perception and motion prediction. The landing page turns the linked rings from my profile banner into an interactive 3D curve. Drag the shape, rotate it with the arrow keys or switch to a trefoil knot or a toroidal helix. Double-click or press Home to reset the view.
 
 ## Structure
 
 - GitHub Pages serves `docs/` from `main`. Each language has an independent HTML page with local resources. The site has no third-party runtime dependencies, analytics or remote font requests.
-- `src/profile.mjs` contains bilingual project descriptions, release references, technical notes and toolkit entries. The project illustrations in `src/drawings.mjs` are SVG drawings.
+- `src/profile.mjs` contains bilingual project descriptions, release references, technical notes and toolkit entries. The interactive table pairs each area with a project. `src/contributions.mjs` links to upstream issues, pull requests and review discussions. The project illustrations in `src/drawings.mjs` are SVG drawings.
 - `docs/assets/geometry.js` defines the three paths. The renderer in `docs/assets/signal.js` uses WebGL 2, with a Canvas 2D fallback and a static SVG when JavaScript is off. Animation stops outside the viewport and respects reduced motion on first load.
 - `docs/assets/research.js` compares two observed positions with a known synthetic future path. It illustrates a constant-velocity estimate. The separate [workbench replay](https://github.com/SiriZhao/SiriZhao/blob/main/assets/profile/pestmotion-workbench.mp4) is a 12-second recording using a general-purpose COCO detector.
 - `src/study.json` contains one binary indicator per row from [Alpha Mosaic v0.6.0](https://github.com/SiriZhao/alpha-mosaic/blob/v0.6.0/docs/reference/selection-buffer.csv). It compares turnover, annualized net return and the availability of exit prices in matched historical runs.

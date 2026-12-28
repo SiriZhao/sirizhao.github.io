@@ -43,9 +43,24 @@ for(const [i,name] of ['index.html','zh/index.html'].entries()){
   for(const p of projects(l)){
     check('project',html.includes('id="project-'+p.id+'"')&&html.includes('github.com/SiriZhao/'+p.repo+'"')&&html.includes(p.version),p.id);
   }
-  for(const [,title,tools] of toolkit(l)){
-    check('area',html.includes(title),title);
-    tools.split('|').forEach(t=>check('tool',html.includes('>'+t+'</span>'),t));
+  const table=html.match(/<table id="toolkit-table"[\s\S]*?<\/table>/)?.[0]||'';
+  const rows=Array.from(table.matchAll(/<tr class="area"[\s\S]*?<\/tr>/g),m=>m[0]);
+  const areas=toolkit(l);
+  check('table dimensions',areas.length===11&&rows.length===areas.length&&
+    (table.match(/scope="col"/g)||[]).length===3,name);
+  areas.forEach(([,title,tools,example],index)=>{
+    const row=rows[index];
+    check('area',row.includes('scope="row"')&&row.includes(title),title);
+    check('project example',row.includes('<summary>')&&row.includes(example)&&row.includes('<a '),title);
+    tools.split('|').forEach(t=>check('tool',row.includes('>'+t+'</span>'),t));
+  });
+  const contribution=html.match(/<section id="open-source"[\s\S]*?<\/section>/)?.[0]||'';
+  check('contribution before calendar',contribution.length>0&&
+    html.indexOf('id="about"')<html.indexOf(contribution)&&html.indexOf(contribution)<html.indexOf('class="activity"'),name);
+  check('localized contribution',contribution.includes(l('Open source contributions','开源贡献'))&&
+    contribution.includes(l('PR submitted','已提交 PR')),name);
+  for(const slug of ['pull/11056','issues/7484','pull/11056#discussion_r5071081174']){
+    check('public contribution links',contribution.includes('href="https://github.com/farion1231/cc-switch/'+slug+'"'),slug);
   }
   check('no third-party runtime',!/<(?:img|script|video|iframe)[^>]+src="https?:/i.test(html));
   const json=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);

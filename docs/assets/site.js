@@ -41,6 +41,7 @@
   const language=document.querySelector('.language');
   const links=Array.from(nav.querySelectorAll('a'));
   const chapters=links.map(link=>document.getElementById(link.hash.slice(1)));
+  const contribution=document.getElementById('open-source');
   function syncActive() {
     const line=Math.min(innerHeight*.38,280);
     let current=0;
@@ -50,7 +51,12 @@
       else link.removeAttribute('aria-current');
     });
     const target=document.documentElement.lang==='en'?'./zh/':'../';
-    language.setAttribute('href',target+(location.protocol==='file:'?'index.html':'')+(current?links[current].hash:''));
+    // The contribution belongs to About but has its own shareable fragment.
+    const {top,bottom}=contribution.getBoundingClientRect();
+    const atContribution=links[current].hash==='#about' && bottom>line &&
+      (top<=line || (location.hash==='#open-source' && top<innerHeight && scrollY+innerHeight>=root.scrollHeight-1));
+    const hash=atContribution?'#open-source':current?links[current].hash:'';
+    language.setAttribute('href',target+(location.protocol==='file:'?'index.html':'')+hash);
   }
   let pending=false;
   function scheduleNav() {
@@ -59,6 +65,7 @@
   }
   window.addEventListener('scroll',scheduleNav,{passive:true});
   window.addEventListener('resize',scheduleNav);
+  window.addEventListener('hashchange',scheduleNav);
   nav.addEventListener('focusout',e=>{
     if(!nav.contains(e.relatedTarget) && e.relatedTarget!==menu)closeMenu();
   });
@@ -74,7 +81,7 @@
       observer.unobserve(entry.target);
     }
   },{threshold:.04});
-  document.querySelectorAll('.section-head,.project-card,.repo-tile,.study,.activity,.interests').forEach(el=>observer.observe(el));
+  document.querySelectorAll('.section-head,.project-card,.repo-tile,.study,.oss-card,.activity,.interests').forEach(el=>observer.observe(el));
 
   // Accessible, linkable project views. Native dialog takes care of inert
   // background content, tab containment, focus return and the Escape key.
@@ -156,7 +163,9 @@
   reflectDialog();
 
   const filter=document.getElementById('filter');
-  const rows=[...document.querySelectorAll('.area')];
+  const table=document.getElementById('toolkit-table');
+  const rows=[...table.tBodies[0].rows];
+  const result=document.querySelector('.area-result');
   const simplify=s=>s.toLowerCase().replace(/[ ._-]/g,'');
   filter.addEventListener('input',()=>{
     const query=simplify(filter.value.trim());
@@ -164,13 +173,16 @@
     rows.forEach(row=>{
       const tokens=row.querySelectorAll('.tools span');
       const matches=token=>simplify(token.textContent).includes(query)||(query==='wasm'&&token.textContent==='WebAssembly');
-      row.hidden=!matches(row.querySelector('.area-label'))&&![...tokens].some(matches);
+      row.hidden=!matches(row.querySelector('.area-label'))&&!matches(row.querySelector('.area-project'))&&![...tokens].some(matches);
       if(!row.hidden)found++;
       tokens.forEach(token=>{
         token.classList.toggle('hit',!!query && matches(token));
       });
     });
-    document.querySelector('.empty').hidden=found>0;
+    table.hidden=found===0;
+    result.classList.toggle('empty',found===0);
+    result.textContent=found===0?result.dataset.empty:
+      root.lang==='en'?`Showing ${found} of ${rows.length} areas`:`显示 ${rows.length} 个方向中的 ${found} 个`;
   });
   document.addEventListener('keydown',e=>{
     if(e.key==='/' && !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector('dialog[open]') && !e.target.closest('input,textarea,select,[contenteditable]')){
