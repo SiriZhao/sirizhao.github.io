@@ -231,8 +231,20 @@ async function interactions(browser,url,lang,mobile){
   equal('one-page preview',await q('.sheet img').evaluate(i=>i.naturalWidth),1440);
   await shot(p,id+'-resume');
   await audit(p,id+'-resume');
-  await sheet.click({position:{x:111,y:65}});
+  // Keep the same line under the pointer even when a taller dialog recenters.
+  const before=await sheet.boundingBox();
+  const x=Math.round(before.x+111),y=Math.round(before.y+205);
+  if(mobile)await p.touchscreen.tap(x,y);
+  else await p.mouse.click(x,y);
   ok('resume zoom',await sheet.evaluate(e=>e.clientWidth>e.parentElement.clientWidth));
+  const after=await sheet.boundingBox();
+  const dx=after.x+(x-before.x)*after.width/before.width-x;
+  const dy=after.y+(y-before.y)*after.height/before.height-y;
+  ok('resume zoom anchor',Math.abs(dx)<2&&Math.abs(dy)<2,JSON.stringify({dx,dy}));
+  await sheet.press('Enter');
+  equal('resume keyboard zoom out',await sheet.getAttribute('aria-pressed'),'false');
+  await sheet.press('Space');
+  equal('resume keyboard zoom in',await sheet.getAttribute('aria-pressed'),'true');
   await p.keyboard.press('Escape');
   ok('resume closes',await dialog.isHidden());
   equal('resume focus',await p.evaluate(()=>document.activeElement.hasAttribute('data-resume')),true);
