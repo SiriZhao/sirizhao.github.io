@@ -107,4 +107,28 @@ function memory(){
     ${star(393,142,'#ff854a','recall')}
     ${star(153,129,'#ffa668','recall')}`);
 }
-export const drawings={cleantext:documents,codetrail:graph,alpha:surface,recallforge:memory};
+function jump(){
+  const sky='#85caff',mint='#6fe6c3',gold='#ffc37c';
+  const t=i=>[100+i*16,48+.0046*(i*16-184)**2];
+  const poly=(a,b)=>'M'+Array.from({length:b-a+1},(_,i)=>t(i+a).map(f).join(' ')).join('L');
+  const [x,y]=t(19);
+  return shell('pest',sky,mint,`
+    ${line('M69 62V43H88 M510 43H529V62 M529 181V200H510 M88 200H69V181',sky,1.4,'opacity=".58"')}
+    ${line('M91 199H503',mint,1.2,'opacity=".33" stroke-dasharray="3 5"')}
+    ${line(poly(0,19),sky,2.6)}
+    ${Array.from({length:19},(_,i)=>circle(...t(i).map(f),i%3===0?3:1.7,sky)).join('')}
+    ${line(poly(19,23),gold,2.5,'class="trace" stroke-dasharray="6 6"')}
+    ${[20,21,23].map((i,j)=>circle(...t(i).map(f),3.4+j,gold)).join('')}
+    ${line('M'+x+' 31V211 M90 '+f(y)+'H516',mint,1,'stroke-dasharray="4 6" opacity=".4"')}
+    <g transform="translate(${x} ${f(y)})">
+      <circle r="26" fill="url(#pest-panel)" stroke="${mint}" stroke-opacity=".4"/>
+      ${line('M-13-21H-21V-13 M13-21H21V-13 M-21 13V21H-13 M21 13V21H13',mint,2.4)}
+      ${star(0,0,mint,'pest')}
+    </g>
+    ${[50,100,250].map((ms,i)=>{
+      const center=221+i*64,w=[14,26,45][i];
+      return txt(center,139,ms+(i===2?' ms':''),15,'#e5f8ff')+line('M'+(center-w/2)+' 154h'+w,gold,2.5);
+    }).join('')}`);
+}
+
+export const drawings={pestmotion:jump,cleantext:documents,codetrail:graph,alpha:surface,recallforge:memory};

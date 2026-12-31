@@ -29,7 +29,11 @@ for(const [i,name] of ['index.html','zh/index.html'].entries()){
   check('identity',html.includes('Siri Zhao')&&!html.includes('Applied AI'),name);
   const notes='https://github.com/SiriZhao/SiriZhao/blob/main/'+l('README.md','README.zh-CN.md')+'#02--pestmotion';
   check('localized research notes',html.includes('href="'+notes+'"'),name);
-  for(const m of html.matchAll(/(?:href|src)="([^"]+)"/g)){
+  const order=Array.from(html.matchAll(/<article class="project-card" data-id="([^"]+)"/g),m=>m[1]);
+  check('project order',order.join(',')==='cleantext,pestmotion,codetrail,alpha,recallforge',name);
+  for(const id of ['research','identity','jump'])check('research permalink',ids.includes(id),id);
+  for(const view of ['sim','identity','clip'])check('research views',html.includes('data-view="'+view+'"')&&html.includes('data-display="'+view+'"'),view);
+  for(const m of html.matchAll(/(?:href|src|poster)="([^"]+)"/g)){
     const u=m[1];
     if(u.startsWith('#')){check('anchors',ids.includes(u.substring(1)),u);continue;}
     if(u.startsWith('https:')){
@@ -76,7 +80,7 @@ check('paired historical data',study.higherCagr.length===60 &&
   [...study.higherCagr].filter((n,i)=>n==='1'&&study.pricedExits[i]==='1').length===34);
 const replay=readFileSync(resolve(doc,'assets/pestmotion.mp4'));
 const blob=createHash('sha1').update('blob '+replay.length+'\0').update(replay).digest('hex');
-check('original video',blob==='fd6985106935dacfb8371f11ded9dfe4e916f898');
+check('Studio jump replay',blob==='26ffd98726ce069a6f62465ecf89ef81abfd61ec');
 const share=readFileSync(resolve(doc,'assets/share.png'));
 check('social preview',share.readUInt32BE(16)===1200&&share.readUInt32BE(20)===630);
 const geo=createRequire(import.meta.url)('../docs/assets/geometry.js');

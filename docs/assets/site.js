@@ -55,7 +55,8 @@
     const {top,bottom}=contribution.getBoundingClientRect();
     const atContribution=links[current].hash==='#about' && bottom>line &&
       (top<=line || (location.hash==='#open-source' && top<innerHeight && scrollY+innerHeight>=root.scrollHeight-1));
-    const hash=atContribution?'#open-source':current?links[current].hash:'';
+    const section=current?links[current].hash:'';
+    const hash=atContribution?'#open-source':chapters[current].dataset.fragment||section;
     language.setAttribute('href',target+(location.protocol==='file:'?'index.html':'')+hash);
   }
   let pending=false;
@@ -66,6 +67,7 @@
   window.addEventListener('scroll',scheduleNav,{passive:true});
   window.addEventListener('resize',scheduleNav);
   window.addEventListener('hashchange',scheduleNav);
+  window.addEventListener('researchview',scheduleNav);
   nav.addEventListener('focusout',e=>{
     if(!nav.contains(e.relatedTarget) && e.relatedTarget!==menu)closeMenu();
   });

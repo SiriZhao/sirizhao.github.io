@@ -253,7 +253,7 @@ async function interactions(browser,url,lang,mobile){
   }
   await jump(p,'#research');
   await shot(p,id+'-research');
-  for(const value of [100,650,1000]){
+  for(const value of [50,100,250,650,1000]){
     await q('#horizon').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input'));},value);
     const data=await p.evaluate(()=>{
       const pt=id=>['cx','cy'].map(k=>Number(document.getElementById(id).getAttribute(k)));
@@ -266,10 +266,37 @@ async function interactions(browser,url,lang,mobile){
   const old=await q('#target').getAttribute('transform');
   await click('[data-run]');await p.waitForTimeout(200);await click('[data-run]');
   ok('simulation moves',(await q('#target').getAttribute('transform'))!==old);
+  await click('[data-view=identity]');
+  equal('identity permalink',new URL(p.url()).hash,'#identity');
+  const points=()=>q('[data-route]:not([hidden]) circle').evaluateAll(nodes=>
+    nodes.map(el=>el.getAttribute('cx')+','+el.getAttribute('cy')).sort().join(';'));
+  const endpoints=await points();
+  equal('two visible tracks',await q('[data-route]:not([hidden]) circle').count(),10);
+  for(const path of ['1','0']){
+    await click('[data-path="'+path+'"]');
+    equal('same detections',await points(),endpoints);
+    equal('selected path',await q('[data-route]:not([hidden])').getAttribute('data-route'),path);
+    ok('route description',await q('[data-explanation="'+path+'"]').isVisible());
+    equal('track A endpoint',await q('[data-route]:not([hidden]) .target-id').first().getAttribute('y'),path==='1'?'92':'256');
+  }
+  await shot(p,id+'-identity');
+  await audit(p,id+'-identity');
   await click('[data-view=clip]');
+  equal('jump permalink',new URL(p.url()).hash,'#jump');
   await p.waitForFunction(()=>{const v=document.querySelector('video');return v.error||v.currentTime>.15;},null,{timeout:14000}).catch(()=>{});
   view.video=await q('video').evaluate(v=>({duration:v.duration,seconds:v.currentTime,width:v.videoWidth,height:v.videoHeight,error:v.error?.message||null}));
   await shot(p,id+'-replay');
+  for(const [index,time] of [7.36,10.08,12.16,13.76].entries()){
+    const button=q('[data-seek]').nth(index);
+    await button.click();
+    await p.waitForFunction(t=>{
+      const v=document.querySelector('video');
+      return !v.seeking && v.paused && v.readyState>=2 && Math.abs(v.currentTime-t)<.04;
+    },time);
+    equal('selected key frame',await button.getAttribute('aria-current'),'true');
+    if(index===2)await shot(p,id+'-descent');
+  }
+  await audit(p,id+'-jump');
   await click('[data-view=sim]');
   ok('video stops',await q('video').evaluate(v=>v.paused));
   for(const i of [1,2,0]){
@@ -342,6 +369,23 @@ async function interactions(browser,url,lang,mobile){
     }
     equal('language round trip',await q('html').getAttribute('lang'),lang);
   }
+  for(const [hash,tab] of [['#identity','identity'],['#jump','clip']]){
+    await p.evaluate(h=>{location.hash=h;},hash);
+    for(const locale of [lang==='en'?'zh-CN':'en',lang]){
+      await toggleLanguage(hash);
+      await p.waitForFunction(expected=>document.documentElement.lang===expected,locale);
+      await p.waitForFunction(h=>document.querySelector('.language').hash===h,hash);
+      equal('deep link view',await q('.workbench [data-view][aria-pressed=true]').getAttribute('data-view'),tab);
+      ok('no auto-play on language switch',await q('video').evaluate(v=>v.paused));
+    }
+  }
+  // A deep link opens the poster without preloading any MP4 data.
+  await q('[data-seek]').nth(1).click();
+  await p.waitForFunction(()=>{
+    const v=document.querySelector('video');
+    return !v.seeking && v.paused && v.readyState>=2 && Math.abs(v.currentTime-10.08)<.04;
+  },null,{timeout:15000});
+  equal('direct seek from poster',await q('[data-seek][aria-current=true]').innerText(),lang==='en'?'Apex':'最高点');
   await click('.footer-bar a:last-child');
   await p.waitForTimeout(100);
   equal('back to top',await p.evaluate(()=>Math.round(scrollY)),0);
@@ -390,7 +434,7 @@ async function fallback(browser,url){
     assert.deepEqual(issues,[],'Layout issues '+JSON.stringify(issues));
     assert.deepEqual(violations,[],'Accessibility issues '+JSON.stringify(violations));
     assert.deepEqual(report.errors,[]);
-    for(const view of report.views)ok('video playback',view.video.seconds>0 && view.video.width>0 && Math.abs(view.video.duration-12)<1,JSON.stringify(view));
+    for(const view of report.views)ok('video playback',view.video.seconds>0 && view.video.width===1600 && view.video.height===900 && Math.abs(view.video.duration-15)<.05,JSON.stringify(view));
   }finally{
     if(browser)await browser.close();server.close();
     if(output)fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));
