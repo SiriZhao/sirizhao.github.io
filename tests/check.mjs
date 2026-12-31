@@ -32,6 +32,10 @@ for(const [i,name] of ['index.html','zh/index.html'].entries()){
   for(const role of [l('responsible for the NVIDIA Jetson host and robot simulation','负责 NVIDIA Jetson 主机和机器人仿真'),
     l('My teammates focus on YOLO vision, mechanical design and fabrication','队友主要负责 YOLO 视觉、机械设计与制造'),
     l('I’ll be joining them on RoboMaster','接下来我也会参与 RoboMaster')])check('robotics roles',html.includes(role),name);
+  const robotText=[html.match(/<article [^>]*data-id="pestmotion">([\s\S]*?)<\/article>/)?.[1],
+    html.match(/<span class="robot-purpose">([^<]+)<\/span>/)?.[1]];
+  const robotTerms=l(['RoboMaster infantry','soybean','patrol','laser'],['RoboMaster 步兵战车','大豆','自动巡检','激光杀虫']);
+  for(const text of robotText)check('robot platform and tasks',text&&robotTerms.every(term=>text.includes(term)),name);
   const notes='https://github.com/SiriZhao/SiriZhao/blob/main/'+l('README.md','README.zh-CN.md')+'#01--pestmotion';
   check('localized research notes',html.includes('href="'+notes+'"'),name);
   const suffix=l('','-zh');

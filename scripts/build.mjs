@@ -64,8 +64,8 @@ function page(zh) {
   const path=base+(zh?'zh/':'');
   const title=l('Siri Zhao — Robotics, AI agents and software','Siri Zhao · 机器人、AI 智能体与软件开发');
   const description=l(
-    'I study agronomy and computer science at Nanjing Agricultural University. See my work on robot vision, motion prediction and open-source tools for AI agents.',
-    '我是 Siri Zhao，在南京农业大学读本科。这里有我的农业机器人研究、运动预测实验，以及为 AI 智能体和编程学习做的开源工具。'
+    'I study agronomy and computer science at Nanjing Agricultural University. I work on a robot that patrols soybean fields and controls insect pests with a laser. I also build tools for AI agents.',
+    '我是 Siri Zhao，在南京农业大学读本科。我参与开发的智能大豆除虫机器人能自动巡检、用激光杀虫。我也为 AI 智能体和编程学习做开源工具。'
   );
   const nav=[['home','Home','首页'],['projects','Projects','项目'],['research','Research','研究'],['toolkit','Toolkit','技术栈'],['about','About','关于']];
   const navLinks=nav.map(([id,en,cn],i)=>`<a href="#${id}"${i?'':' aria-current="location"'}>${l(en,cn)}</a>`).join('');

@@ -51,7 +51,7 @@ export function fieldDemo(l){
   const leaf=`<path d="M-12-8Q-1-8 0 2Q1-8 12-8Q11 3 2 4H-2Q-11 3-12-8" fill="currentColor"/><path d="M0 1v9" stroke="currentColor" stroke-width="2.6"/>`;
   const block=`<rect x="-13" y="-13" width="26" height="26" rx="5" fill="var(--panel)" stroke="currentColor" stroke-width="2.5"/><path d="M-6-6 6 6M6-6-6 6" stroke="currentColor" stroke-width="3"/>`;
   return `<div data-display="field" hidden>
-    <svg class="field-map" viewBox="0 0 640 378" role="img" aria-label="${l('A simulated robot drives between crop rows from the blue start to the ring. Crosses mark blocked lanes.','行间导航仿真。机器人从左侧蓝色起点出发，绕过带叉的障碍，到达右侧圆环。')}">
+    <svg class="field-map" viewBox="0 0 640 378" role="img" aria-label="${l('A simulated robot drives between rows of soybeans from the blue start to the ring. Crosses mark blocked lanes.','大豆行间导航仿真。机器人从左侧蓝色起点出发，绕过带叉的障碍，到达右侧圆环。')}">
       <defs><pattern id="field-grid" width="36" height="36" x="14" y="26" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" stroke="var(--line)" stroke-width="1.7" fill="none"/></pattern></defs>
       <rect x="14" y="26" width="612" height="324" rx="14" fill="url(#field-grid)" stroke="var(--line)"/>
       <g class="plants">${plants.map(id=>stamp(id,leaf)).join('')}</g>

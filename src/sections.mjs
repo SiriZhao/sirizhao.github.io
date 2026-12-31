@@ -16,8 +16,8 @@ function work(l) {
   const featured=projects(l);
   const cards=[{
     id:'pestmotion',name:'PestMotion',version:l('Research','本科科研'),
-    tag:l('Agricultural robotics','农业机器人'),
-    summary:l('An insect jumps. Where will it be a tenth of a second later? I write the tracking software that runs on our robot’s Jetson computer. I also build the simulation we use to test navigation.','虫子突然跳起来，十分之一秒后会在哪儿？我在农业机器人的 Jetson 主机上跟踪它、预测它的位置，也在仿真里测试机器人怎么绕开障碍。'),
+    tag:l('Soybean pest control','智能大豆除虫机器人'),
+    summary:l('Our team adapted a RoboMaster infantry robot to patrol soybean fields autonomously and kill insect pests with a laser. I’m responsible for the Jetson computer and robot simulation. Here’s how I track a jumping insect.','我们基于 RoboMaster 步兵战车做了一台智能大豆除虫机器人。它能在田间自动巡检，用激光杀虫。我负责 Jetson 主机和机器人仿真。点开回放，看看虫子跳起来时，算法怎么跟住它。'),
     tools:['Jetson Orin NX','TensorRT','ROS 2','Gazebo']
   },...featured];
   const smaller=[
@@ -74,7 +74,7 @@ function research(l,prefix){
   const questions={
     sim:l('What happens when the target turns?','目标突然转弯，预测还准吗？'),
     identity:l('Did the two insects trade places?','叶子后面出来的，还是刚才那只吗？'),
-    field:l('How does the robot get around an obstacle?','前面这条路堵了，机器人怎么绕过去？'),
+    field:l('How does the robot get around an obstacle?','路被挡住了，机器人怎么走？'),
     clip:l('How do you follow an insect in midair?','虫子跳起来，机器人怎么跟上？')
   };
   const tracks=[
@@ -87,13 +87,13 @@ function research(l,prefix){
       l('I send a full frame and a close crop through TensorRT together. The crop helps pick out a small insect. The full frame shows where it is on the plant. I merge duplicate boxes and use timestamps to track down delays in the Windows replay tool.','我把同一帧的全图和局部一起交给 TensorRT。放大局部能看清小目标，全图能看出它在植株的什么位置。合并重复的检测框后，我可以在 Windows 工作台上并排回放两路录像，逐帧查找延迟。')
     ],['H.264','NVDEC','YOLO','TensorRT','CUDA Graphs']],
     ['orbit',l('Robot simulation and navigation','机器人仿真与导航'),[
-      l('I built the robot simulation in Gazebo. I combine wheel odometry and IMU readings, build a map with SLAM Toolbox and use AMCL and Nav2 to get back to a chosen spot. Try blocking a few lanes in the route demo to see A* find another way through the rows.','我在 Gazebo 里搭建机器人仿真，融合车轮里程计和惯性测量数据，用 SLAM Toolbox 建图、AMCL 定位、Nav2 导航。在「导航仿真」里试着挡住几条路，看看 A* 怎么帮机器人绕过去。'),
+      l('I use Gazebo to simulate patrols between rows of soybeans. I combine wheel odometry and IMU readings, build a map with SLAM Toolbox and use AMCL and Nav2 to get back to a chosen spot. Try blocking a few lanes in the route demo to see A* find another way through the rows.','我在 Gazebo 里模拟机器人沿着大豆行巡检，融合车轮里程计和惯性测量数据，用 SLAM Toolbox 建图、AMCL 定位、Nav2 导航。在「导航仿真」里试着挡住几条路，看看 A* 怎么帮机器人绕过去。'),
       l('I also replay messages over ROS 2 and DDS. If a forecast looks 100 milliseconds ahead and spends 60 in transit, the robot has 40 left to act. Next I’ll join the RoboMaster work and connect the Jetson to the C board and chassis controls.','我还用 ROS 2 和 DDS 回放消息，测量延迟。比如，预测的是 100 毫秒后的位置，传输用掉 60 毫秒，就只剩 40 毫秒让机器人反应。接下来我会参与 RoboMaster 开发，和队友一起联调 Jetson、C 板和底盘控制系统。')
     ],['ROS 2 Jazzy','Gazebo','EKF','SLAM Toolbox','Nav2','A*']]
   ];
   return `<section id="research" class="chapter alternate" aria-labelledby="research-heading">
     <div class="wrap" id="identity">
-      ${kicker('02',l('Research · Agricultural robotics','本科科研 · 智慧农业机器人'))}
+      ${kicker('02',l('Research · Soybean pest control','本科科研 · 智能大豆除虫机器人'))}
       <div class="section-head"><h2 id="research-heading">PestMotion</h2>
         ${external(github+'/SiriZhao/blob/main/'+l('README.md','README.zh-CN.md')+'#01--pestmotion',l('Project on GitHub','阅读项目介绍'))}
       </div>
@@ -151,7 +151,7 @@ function research(l,prefix){
         </div>
         <div class="study">
           <p class="question">${questions.clip}</p>
-          <p class="roles">${l('I’m responsible for the NVIDIA Jetson host and robot simulation. My teammates focus on YOLO vision, mechanical design and fabrication, and RoboMaster development. I’ll be joining them on RoboMaster next.','我负责 NVIDIA Jetson 主机和机器人仿真。队友主要负责 YOLO 视觉、机械设计与制造，以及 RoboMaster 开发。接下来我也会参与 RoboMaster 的开发和联调。')}</p>
+          <p class="roles"><span class="robot-purpose">${l('Built on the RoboMaster infantry platform, PestMotion patrols soybean fields autonomously and uses a laser to kill insect pests.','这台机器人由 RoboMaster 步兵战车改造而来，能在大豆行间自动巡检，也能用激光杀虫。')}</span> ${l('I’m responsible for the NVIDIA Jetson host and robot simulation. My teammates focus on YOLO vision, mechanical design and fabrication, and RoboMaster development. I’ll be joining them on RoboMaster next.','我负责 NVIDIA Jetson 主机和机器人仿真。队友主要负责 YOLO 视觉、机械设计与制造，以及 RoboMaster 开发。接下来我也会参与 RoboMaster 的开发和联调。')}</p>
           ${tracks.map(([sym,title,body,tools],i)=>`<details name="tracks" ${i?'':'open'}>
             <summary>${icon(sym,19)}<span>${title}</span>${icon('plus',18)}</summary>
             <div>${body.map(text=>`<p>${text}</p>`).join('')}${tags(tools)}</div>
