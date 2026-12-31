@@ -76,9 +76,9 @@ async function layouts(browser,url,lang){
       const rect=q=>document.querySelector(q).getBoundingClientRect();
       const issues=[];
       if(root.scrollWidth>root.clientWidth+1)issues.push('page overflow '+root.scrollWidth);
-      if(Math.abs(rect('.cta a:first-child').top-rect('.cta a:nth-child(2)').top)>1)issues.push('cta wraps');
+      if([...document.querySelectorAll('.cta a')].some(el=>Math.abs(el.getBoundingClientRect().top-rect('.cta a:first-child').top)>1))issues.push('cta wraps');
       const els=['.lead','.project-card h3','.tools','.slider','.modal-tools','.scene-controls','.disciples','.disciplines','h1','.hero-foot','.sim-actions','.repo-tile','.area','.key','.clock','.location','.choices','.topbar','.interests','.graphic','.study','.connect','.footer-bar','.calendar','.contact-links'];
-      els.push('.areas','.area-label','.area-project','.area-tools','.oss-card','.oss-header','.oss-grid','.oss-keys','.oss-links');
+      els.push('.areas','.area-label','.area-project','.area-tools','.oss-card','.oss-header','.oss-grid','.oss-keys','.oss-links','.resume','.resume-actions','.route-description');
       document.querySelectorAll(els.join(',')).forEach(el=>{
         if(el.clientWidth&&el.scrollWidth>el.clientWidth+2)issues.push(el.className+' overflows '+(el.scrollWidth-el.clientWidth));
       });
@@ -94,7 +94,7 @@ async function layouts(browser,url,lang){
 }
 async function interactions(browser,url,lang,mobile){
   const viewport=mobile?{width:390,height:844}:{width:1440,height:900};
-  const p=await browser.newPage({viewport,reducedMotion:'reduce',hasTouch:mobile});
+  const p=await browser.newPage({viewport,reducedMotion:'reduce',hasTouch:mobile,colorScheme:'dark'});
   watch(p);
   const id=lang+'-'+(mobile?'mobile':'desktop');
   const view={id};
@@ -192,14 +192,53 @@ async function interactions(browser,url,lang,mobile){
   await p.mouse.move(bounds.x+bounds.width*.64,bounds.y+bounds.height*.6,{steps:6});
   await p.mouse.up();await painted();
   await compare('drag',first,false);
-  await click('.theme');
-  equal('light mode',await q('html').getAttribute('data-theme'),'light');
-  await p.waitForTimeout(450);
+  const chooseMode=async mode=>{
+    await click('.theme');
+    await click('[data-mode="'+mode+'"]');
+    equal('theme preference',await q('html').getAttribute('data-preference'),mode);
+    equal('active mode',await q('[data-mode][aria-pressed=true]').getAttribute('data-mode'),mode);
+  };
+  const color=async name=>{
+    await p.waitForFunction(c=>document.documentElement.dataset.theme===c,name);
+    equal('theme color',await q('meta[name=theme-color]').getAttribute('content'),name==='dark'?'#070e19':'#f7fbff');
+    equal('page scheme',await q('html').evaluate(el=>getComputedStyle(el).colorScheme),name);
+  };
+  await color('dark');
+  equal('starts with system',await q('html').getAttribute('data-preference'),'system');
+  await p.emulateMedia({colorScheme:'light'});await color('light');
+  await p.waitForTimeout(300);
   await audit(p,id+'-light');
   await shot(p,id+'-light');
+  await click('.theme');
+  await shot(p,id+'-theme');
+  await audit(p,id+'-theme');
+  await p.keyboard.press('Escape');
+  ok('dismiss theme picker',await q('#themes').isHidden());
+  await chooseMode('light');
+  await p.emulateMedia({colorScheme:'dark'});await color('light');
   await p.reload();await p.waitForSelector('.signal.ready',{state:'attached'});
   equal('remember theme',await q('html').getAttribute('data-theme'),'light');
-  await click('.theme');
+  await chooseMode('dark');
+  await p.emulateMedia({colorScheme:'light'});await color('dark');
+  await chooseMode('system');await color('light');
+  equal('unpin theme',await p.evaluate(()=>localStorage.getItem('siri.theme')),null);
+  await p.emulateMedia({colorScheme:'dark'});await color('dark');
+  await click('.cta [data-resume]');
+  const dialog=q('.resume-preview');
+  ok('resume preview',await dialog.isVisible());
+  const sheet=q('.sheet');
+  await q('.sheet img').evaluate(img=>img.decode());
+  equal('one-page preview',await q('.sheet img').evaluate(i=>i.naturalWidth),1440);
+  await shot(p,id+'-resume');
+  await audit(p,id+'-resume');
+  await sheet.click({position:{x:111,y:65}});
+  ok('resume zoom',await sheet.evaluate(e=>e.clientWidth>e.parentElement.clientWidth));
+  await p.keyboard.press('Escape');
+  ok('resume closes',await dialog.isHidden());
+  equal('resume focus',await p.evaluate(()=>document.activeElement.hasAttribute('data-resume')),true);
+  const cv=await p.request.get(new URL(await q('.resume-actions [download]').getAttribute('href'),p.url()).href);
+  equal('resume MIME',cv.headers()['content-type'].split(';')[0],'application/pdf');
+  ok('resume PDF',(await cv.body()).subarray(0,5).toString()==='%PDF-');
   if(mobile){
     await click('.nav-trigger');
     ok('open menu',await q('nav').isVisible());
@@ -294,9 +333,13 @@ async function interactions(browser,url,lang,mobile){
       return !v.seeking && v.paused && v.readyState>=2 && Math.abs(v.currentTime-t)<.04;
     },time);
     equal('selected key frame',await button.getAttribute('aria-current'),'true');
-    if(index===2)await shot(p,id+'-descent');
+    ok('unobstructed freeze frame',await q('video').evaluate(v=>!v.controls));
+    if(index>=2)await shot(p,id+(index===2?'-descent':'-landing'));
   }
   await audit(p,id+'-jump');
+  await click('.continue-video');
+  await p.waitForFunction(()=>{const v=document.querySelector('video');return v.controls && !v.paused;});
+  ok('restore native controls',await q('.continue-video').isHidden());
   await click('[data-view=sim]');
   ok('video stops',await q('video').evaluate(v=>v.paused));
   for(const i of [1,2,0]){
@@ -348,7 +391,15 @@ async function interactions(browser,url,lang,mobile){
     if(mobile)await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
     else await p.mouse.click(r.x+r.width/2,r.y+r.height/2);
   };
-  for(const hash of ['#about','#open-source']){
+  for(const hash of ['#about','#resume','#open-source']){
+    if(hash==='#resume'){
+      await p.evaluate(()=>{location.hash='#resume'});
+      await p.waitForFunction(()=>document.querySelector('.language').hash==='#resume');
+      await shot(p,id+'-internship');
+      await click('.resume-actions [data-resume]');
+      equal('reset zoom',await sheet.getAttribute('aria-pressed'),'false');
+      await click('.resume-preview .close');
+    }
     if(hash==='#open-source'){
       await p.evaluate(()=>{location.hash='#open-source'});
       await p.waitForFunction(()=>document.querySelector('.language').hash==='#open-source');
@@ -410,6 +461,7 @@ async function fallback(browser,url){
   watch(plain);await plain.goto(url);
   ok('static fallback',await plain.locator('.signal img').evaluate(el=>el.naturalWidth>0));
   equal('no-js projects',await plain.locator('.project-card a[href^="https://github.com/"]').count(),4);
+  ok('no-js resume',await plain.locator('.cta a[href$=".pdf"]').isVisible());
   ok('no-js replay',await plain.locator('video').isVisible());
   equal('no-js table',await plain.locator('#toolkit-table tbody tr').count(),11);
   await plain.locator('.area summary').first().click();

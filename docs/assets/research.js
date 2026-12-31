@@ -55,13 +55,25 @@
   }
   play.addEventListener('click',()=>run(!running));
   horizon.addEventListener('input',update);
+  const resume=$('.continue-video');
+  function showPlayer(){
+    resume.hidden=true;
+    video.controls=true;
+  }
+  resume.addEventListener('click',()=>{
+    showPlayer();
+    video.focus({preventScroll:true});
+    video.play().catch(showPlayer);
+  });
+  video.addEventListener('play',showPlayer);
+  video.addEventListener('error',showPlayer);
   const fragments={sim:'#research',identity:'#identity',clip:'#jump'};
   const panels=board.querySelectorAll('[data-display]');
   function selectView(view,fromButton=false){
     viewButtons.forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.view===view)));
     panels.forEach(el=>{el.hidden=el.dataset.display!==view;});
     if(view!=='sim')run(false);
-    if(view!=='clip')video.pause();
+    if(view!=='clip'){video.pause();showPlayer();}
     else if(fromButton)video.play().catch(()=>{video.controls=true;});
     const hash=fragments[view];
     $('#research').dataset.fragment=hash;
@@ -95,6 +107,9 @@
   video.addEventListener('loadedmetadata',seek);
   moments.forEach(el=>el.addEventListener('click',()=>{
     video.pause();
+    // Keep the native controls clear of the insect at the bottom of the frame.
+    video.controls=false;
+    resume.hidden=false;
     pendingTime=Number(el.dataset.seek);
     if(video.readyState>=HTMLMediaElement.HAVE_METADATA)seek();
     else video.preload='auto';

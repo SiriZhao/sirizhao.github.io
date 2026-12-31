@@ -1,7 +1,38 @@
 <!doctype html>
-<html lang="en" data-theme="dark"><head>
+<html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>404 · Siri Zhao</title>
+<meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#070e19">
+  <script>(function initAppearance(){
+  const root=document.documentElement;
+  const scheme=matchMedia('(prefers-color-scheme: dark)');
+  function apply(value){
+    const mode=['light','dark'].includes(value)?value:'system';
+    const color=mode==='system'?(scheme.matches?'dark':'light'):mode;
+    root.dataset.preference=mode;
+    root.dataset.theme=color;
+    document.querySelector('meta[name=theme-color]').content=color==='dark'?'#070e19':'#f7fbff';
+    window.dispatchEvent(new Event('themechange'));
+  }
+  let saved;
+  try{saved=localStorage.getItem('siri.theme');}catch{}
+  apply(saved);
+  root.classList.add('js');
+  scheme.addEventListener('change',()=>{
+    if(root.dataset.preference==='system')apply('system');
+  });
+  window.addEventListener('storage',e=>{
+    if(e.key==='siri.theme'||e.key===null)apply(e.newValue);
+  });
+  window.addEventListener('chooseappearance',e=>{
+    apply(e.detail);
+    try{
+      if(root.dataset.preference==='system')localStorage.removeItem('siri.theme');
+      else localStorage.setItem('siri.theme',root.dataset.preference);
+    }catch{}
+  });
+})();</script>
 <link rel="icon" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/site.css">
 <style>main{min-height:100svh;display:grid;place-content:center;padding:28px}h1{font-size:clamp(86px,15vw,160px)}.eyebrow{color:var(--accent)}.wrap404{max-width:780px}p{color:var(--text)}.brand{margin-bottom:3rem}</style></head>

@@ -7,7 +7,7 @@ const path=require('node:path');
   let browser;
   try{
     browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||undefined});
-    const page=await browser.newPage({viewport:{width:1200,height:630},reducedMotion:'reduce'});
+    const page=await browser.newPage({viewport:{width:1200,height:630},reducedMotion:'reduce',colorScheme:'dark'});
     await page.goto(server.url);
     await page.locator('.signal.ready').waitFor();
     await page.addStyleTag({content:`

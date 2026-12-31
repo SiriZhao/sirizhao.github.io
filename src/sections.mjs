@@ -125,8 +125,11 @@ function research(l,prefix){
           </div>
           ${identityDemo(l)}
           <div data-display="clip" hidden>
-            <video controls playsinline preload="none" poster="${prefix}assets/pestmotion-poster.png"
-              aria-label="${l('PestMotion Studio, takeoff to landing','PestMotion Studio 起跳与落地回放')}" aria-describedby="jump-caption" src="${prefix}assets/pestmotion.mp4"></video>
+            <div class="replay-media">
+              <video controls playsinline preload="none" poster="${prefix}assets/pestmotion-poster.png"
+                aria-label="${l('PestMotion Studio, takeoff to landing','PestMotion Studio 起跳与落地回放')}" aria-describedby="jump-caption" src="${prefix}assets/pestmotion.mp4"></video>
+              <button type="button" class="continue-video" hidden aria-label="${l('Resume playback','继续播放')}">${icon('play',21)}</button>
+            </div>
             <div class="choices freeze" role="group" aria-label="${l('Pause the slow replay at a key frame','定格慢放画面')}">
               ${moments.map(([frame,label])=>`<button type="button" data-seek="${((130+(frame-254)*4+2)/25).toFixed(2)}">${label}</button>`).join('')}
             </div>
@@ -202,7 +205,36 @@ function contributions(l){
   </div>`;
 }
 
-function about(l){
+function resume(l,prefix){
+  const url=prefix+'assets/xinrui-zhao-resume.pdf';
+  const download=`<a class="text-link" href="${url}" download="Xinrui-Zhao-Resume.pdf">${l('Download PDF','下载 PDF')}${icon('down',16)}</a>`;
+  return `<section id="resume" class="resume" aria-labelledby="resume-heading">
+    <div>
+      <h3 id="resume-heading">${icon('file',21)}${l('Internship interests','实习意向')}</h3>
+      <p>${l('I’m looking for internships in embodied AI, perception and motion prediction for autonomous driving, or AI agent development.','我希望把目标跟踪和运动预测的研究带到具身智能与智能驾驶场景，也在寻找 AI Agent 开发实习。')}</p>
+    </div>
+    <div class="resume-actions">
+      <a class="button secondary" data-resume href="${url}" type="application/pdf" hreflang="zh-CN" target="_blank" rel="noopener">${l('Résumé in Chinese','查看简历')}${icon('external',16)}</a>
+      ${download}
+    </div>
+    <dialog class="resume-preview" aria-labelledby="resume-title">
+      <div class="modal-tools">
+        <h3 id="resume-title">${l('Résumé in Chinese','赵鑫睿 · 实习简历')}</h3>
+        ${external(url,l('Open PDF','打开 PDF'))}
+        ${download}
+        <button class="plain close" type="button" aria-label="${l('Close résumé','关闭简历')}" autofocus>${icon('close')}</button>
+      </div>
+      <div class="sheet-scroll">
+        <button class="sheet" type="button" aria-pressed="false" aria-label="${l('Enlarge résumé','放大简历')}">
+          <img loading="lazy" src="${prefix}assets/xinrui-zhao-resume.png" width="1440" height="2036"
+            alt="${l('Xinrui Zhao’s one-page résumé in Chinese. Open the PDF for selectable text and project links.','赵鑫睿的单页实习简历。打开 PDF 可选取文字、访问项目链接。')}">
+        </button>
+      </div>
+    </dialog>
+  </section>`;
+}
+
+function about(l,prefix){
   return `<section id="about" class="chapter alternate" aria-labelledby="about-heading">
     <div class="wrap">
       ${kicker('04',l('About','关于我'))}
@@ -221,11 +253,12 @@ function about(l){
           <div>${icon('chip')}<span>${l('Precision agriculture, smart manufacturing and automation','精准农业、智能制造与工业自动化')}</span></div>
         </div>
       </div>
+      ${resume(l,prefix)}
       ${openSource(l)}
       ${contributions(l)}
       <div class="connect">
         <div><h3>${l('Let’s compare notes.','欢迎交流。')}</h3>
-          <p>${l('I’m open to research collaborations and internships in AI, robotics and software.','欢迎交流 AI、机器人和软件方向的科研合作与实习机会。')}</p></div>
+          <p>${l('I’d love to hear about your research or what you built with one of my projects.','欢迎聊聊你的研究，或分享你用这些项目做了什么。')}</p></div>
         <div class="contact-links">${external(github,icon('github',19)+'@SiriZhao','button primary')}${external(github+'/CleanText-Studio/discussions',l('Discussions','项目讨论'))}</div>
       </div>
     </div>
@@ -235,4 +268,4 @@ function about(l){
     <a class="text-link" href="#home">${l('Back to top','回到顶部')}${icon('up',16)}</a></div></footer>`;
 }
 
-export function sections(l,zh,prefix) { return work(l)+research(l,prefix)+stack(l)+about(l); }
+export function sections(l,zh,prefix) { return work(l)+research(l,prefix)+stack(l)+about(l,prefix); }

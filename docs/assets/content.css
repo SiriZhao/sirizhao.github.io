@@ -128,6 +128,10 @@ input[type=range]{cursor:pointer;height:25px;accent-color:var(--accent);min-widt
 .slider output,.residual strong{font:400 13px var(--mono);color:var(--accent);min-width:6.2ch;white-space:nowrap}
 .residual strong{display:inline-block;color:var(--warning);margin-left:4px;min-width:7.2ch;text-align:right}
 .caption{margin-top:14px;font-size:13px;color:var(--dim)}
+.replay-media{position:relative}
+.continue-video{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:flex-start;padding:9% 0 0 6%}
+.continue-video .icon{width:clamp(32px,3vw,42px);height:auto;aspect-ratio:1;padding:8px;border-radius:50%;background:#081823e6;color:#fff;box-shadow:0 1px 7px #08223733}
+.continue-video:hover .icon{color:#6ce6d1;background:#081823}
 .workbench video{width:100%;aspect-ratio:16/9;background:#04090e;border-radius:8px}
 .freeze{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr)}
 .freeze button{min-height:40px;padding-inline:3px}
@@ -364,4 +368,33 @@ html:not(.js) [data-display=clip][hidden]{display:block!important}
   .oss-keys{gap:7px}
   .oss-keys span{padding:6px 8px;gap:6px}
   .oss-links{column-gap:16px}
+}
+
+
+/* One-page internship résumé */
+.resume{display:flex;justify-content:space-between;align-items:center;gap:32px;margin-top:clamp(30px,4vw,66px);padding:clamp(20px,2.3vw,36px);border:1px solid var(--line);background:linear-gradient(110deg,var(--subtle),transparent),var(--panel);border-radius:var(--radius);scroll-margin-top:22px}
+.resume h3{display:flex;align-items:center;gap:12px;font-size:clamp(20px,1.7vw,27px)}
+.resume h3 .icon,.resume .text-link{color:var(--accent)}
+.resume p{max-width:64ch;margin-top:12px;line-height:1.75;color:var(--text)}
+.resume-actions{display:flex;align-items:center;flex-shrink:0;flex-wrap:wrap;gap:12px 22px}
+.resume-preview[open]{width:min(810px,94vw);max-height:92dvh;display:flex;flex-direction:column;overflow:hidden}
+.resume-preview .modal-tools{padding:11px 25px;gap:20px}
+.resume-preview h3{font-size:18px;margin-right:auto;color:var(--fg)}
+.sheet-scroll{overflow:auto;overscroll-behavior:contain;background:white}
+.sheet{display:block;width:100%;cursor:zoom-in}
+.sheet:focus-visible{outline-offset:-4px;outline-color:#00766e}
+.sheet[aria-pressed=true]{width:min(1440px,max(900px,175%));cursor:zoom-out}
+.sheet img{width:100%;height:auto}
+@media(max-width:620px){
+  .resume-preview .modal-tools{padding:6px 16px;gap:12px;justify-content:space-between}
+  .resume-preview h3{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+@media(max-width:1050px){
+  .resume{flex-direction:column;align-items:start;gap:22px}
+}
+@media(max-width:540px){
+  .resume-actions{gap:11px 17px}
+  .resume .text-link{font-size:13px}
+  .resume p{font-size:15px}
+  .resume .button{min-height:42px;padding:0 12px}
 }

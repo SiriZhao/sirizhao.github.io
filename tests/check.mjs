@@ -58,6 +58,8 @@ for(const [i,name] of ['index.html','zh/index.html'].entries()){
     check('project example',row.includes('<summary>')&&row.includes(example)&&row.includes('<a '),title);
     tools.split('|').forEach(t=>check('tool',row.includes('>'+t+'</span>'),t));
   });
+  check('resume entries',(html.match(/data-resume href=/g)||[]).length===2&&html.includes('id="resume"'),name);
+  check('appearance',html.includes('prefers-color-scheme: dark') && ['system','dark','light'].every(m=>html.includes('data-mode="'+m+'"')),name);
   const contribution=html.match(/<section id="open-source"[\s\S]*?<\/section>/)?.[0]||'';
   check('contribution before calendar',contribution.length>0&&
     html.indexOf('id="about"')<html.indexOf(contribution)&&html.indexOf(contribution)<html.indexOf('class="activity"'),name);
@@ -81,6 +83,10 @@ check('paired historical data',study.higherCagr.length===60 &&
 const replay=readFileSync(resolve(doc,'assets/pestmotion.mp4'));
 const blob=createHash('sha1').update('blob '+replay.length+'\0').update(replay).digest('hex');
 check('Studio jump replay',blob==='26ffd98726ce069a6f62465ecf89ef81abfd61ec');
+const cv=readFileSync(resolve(doc,'assets/xinrui-zhao-resume.pdf'));
+const sheet=readFileSync(resolve(doc,'assets/xinrui-zhao-resume.png'));
+check('resume PDF',cv.subarray(0,5).toString()==='%PDF-');
+check('resume preview',sheet.readUInt32BE(16)===1440&&sheet.readUInt32BE(20)===2036);
 const share=readFileSync(resolve(doc,'assets/share.png'));
 check('social preview',share.readUInt32BE(16)===1200&&share.readUInt32BE(20)===630);
 const geo=createRequire(import.meta.url)('../docs/assets/geometry.js');

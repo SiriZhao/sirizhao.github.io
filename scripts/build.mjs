@@ -23,6 +23,40 @@ function still() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-375 -294 750 588"><linearGradient id="g"><stop stop-color="#53efcf"/><stop offset="1" stop-color="#508fff"/></linearGradient><g stroke="url(#g)" stroke-width="1.35" fill="#07192c" fill-opacity=".65">${body}</g></svg>`;
 }
 
+// Resolve color preference before styles paint, including on the 404 page.
+function initAppearance(){
+  const root=document.documentElement;
+  const scheme=matchMedia('(prefers-color-scheme: dark)');
+  function apply(value){
+    const mode=['light','dark'].includes(value)?value:'system';
+    const color=mode==='system'?(scheme.matches?'dark':'light'):mode;
+    root.dataset.preference=mode;
+    root.dataset.theme=color;
+    document.querySelector('meta[name=theme-color]').content=color==='dark'?'#070e19':'#f7fbff';
+    window.dispatchEvent(new Event('themechange'));
+  }
+  let saved;
+  try{saved=localStorage.getItem('siri.theme');}catch{}
+  apply(saved);
+  root.classList.add('js');
+  scheme.addEventListener('change',()=>{
+    if(root.dataset.preference==='system')apply('system');
+  });
+  window.addEventListener('storage',e=>{
+    if(e.key==='siri.theme'||e.key===null)apply(e.newValue);
+  });
+  window.addEventListener('chooseappearance',e=>{
+    apply(e.detail);
+    try{
+      if(root.dataset.preference==='system')localStorage.removeItem('siri.theme');
+      else localStorage.setItem('siri.theme',root.dataset.preference);
+    }catch{}
+  });
+}
+const appearance=`<meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#070e19">
+  <script>(${initAppearance.toString()})();</script>`;
+
 function page(zh) {
   const l=(en,cn)=>zh?cn:en;
   const lang=l('en','zh-CN');
@@ -37,13 +71,13 @@ function page(zh) {
   const navLinks=nav.map(([id,en,cn],i)=>`<a href="#${id}"${i?'':' aria-current="location"'}>${l(en,cn)}</a>`).join('');
   const data={'@context':'https://schema.org','@type':'Person',name:'Siri Zhao',url:base,sameAs:[profile],knowsAbout:['AI Agent','Robotics','Software','Computer vision','Embedded systems'],affiliation:{'@type':'CollegeOrUniversity',name:'Nanjing Agricultural University'}};
   return `<!doctype html>
-<html lang="${lang}" data-theme="dark">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>${title}</title>
   <meta name="description" content="${description}">
-  <meta name="theme-color" content="#070e19">
+  ${appearance}
   <link rel="canonical" href="${path}">
   <link rel="alternate" hreflang="en" href="${base}">
   <link rel="alternate" hreflang="zh-CN" href="${base}zh/">
@@ -59,7 +93,6 @@ function page(zh) {
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
-  <script>try{if(localStorage.getItem('siri.theme')==='light')document.documentElement.dataset.theme='light'}catch{}document.documentElement.classList.add('js')</script>
   <link rel="stylesheet" href="${prefix}assets/site.css">
   <link rel="stylesheet" href="${prefix}assets/content.css">
   <script type="application/ld+json">${JSON.stringify(data)}</script>
@@ -77,7 +110,15 @@ function page(zh) {
       <div class="actions">
         <a class="language" lang="${l('zh-CN','en')}" hreflang="${l('zh-CN','en')}" href="${l('./zh/index.html','../index.html')}" aria-label="${l('中文 · 切换至中文','EN · Switch to English')}">${icon('globe',17)}${l('中文','EN')}</a>
         <div class="divider"></div>
-        <button type="button" class="plain theme" data-dark="${l('Use dark theme','切换为深色模式')}" data-light="${l('Use light theme','切换为浅色模式')}" aria-label="${l('Use light theme','切换为浅色模式')}">${icon('sun',21)}${icon('moon',21)}</button>
+        <div class="appearance">
+          <button type="button" class="plain theme" aria-expanded="false" aria-controls="themes" aria-label="${l('Color theme','外观模式')}">
+            ${icon('system',21)}${icon('sun',21)}${icon('moon',21)}
+          </button>
+          <div class="theme-options" id="themes" role="group" aria-label="${l('Color theme','外观模式')}" hidden>
+            ${[['system','system',l('Use system setting','跟随系统')],['light','sun',l('Light','浅色')],['dark','moon',l('Dark','深色')]].map(([key,sym,label])=>
+              `<button type="button" data-mode="${key}" aria-pressed="false">${icon(sym,17)}${label}</button>`).join('')}
+          </div>
+        </div>
         <button type="button" class="plain nav-trigger" aria-label="${l('Navigation menu','导航菜单')}" aria-expanded="false" aria-controls="primary">${icon('menu',23)}${icon('close',23)}</button>
       </div>
     </div>
@@ -94,8 +135,9 @@ function page(zh) {
             <p class="disciplines" lang="en">AI Agent <i>/</i> Robotics <i>/</i> Software</p>
             <p class="lead">${l('I’m an undergraduate at Nanjing Agricultural University. I build open-source tools for AI agents and study how robots track moving targets.','我在南京农业大学读本科，平时为 AI 智能体做开源工具，也研究机器人怎样跟住移动的目标。')}</p>
             <div class="cta">
-              <a class="button primary" href="#projects">${l('Explore projects','探索项目')}${icon('down',19)}</a>
-              <a class="button secondary" href="${profile}" target="_blank" rel="noopener">${icon('github',20)}GitHub${icon('external',15)}</a>
+              <a class="button primary" href="#projects">${l('Projects','探索项目')}${icon('down',18)}</a>
+              <a class="button secondary" data-resume href="${prefix}assets/xinrui-zhao-resume.pdf" hreflang="zh-CN" type="application/pdf" target="_blank" rel="noopener" aria-label="${l('Résumé in Chinese, PDF','个人简历，中文 PDF')}" title="${l('Résumé in Chinese · PDF','单页简历 · PDF')}">${icon('file',17)}${l('Résumé','个人简历')}</a>
+              <a class="plain hero-github" href="${profile}" target="_blank" rel="noopener" aria-label="GitHub · Siri Zhao" title="GitHub">${icon('github',22)}</a>
             </div>
           </div>
           <div class="visual">
@@ -145,9 +187,10 @@ save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
   <url><loc>${base}zh/</loc></url>
 </urlset>`);
 save('404.html',`<!doctype html>
-<html lang="en" data-theme="dark"><head>
+<html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>404 · Siri Zhao</title>
+${appearance}
 <link rel="icon" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/site.css">
 <style>main{min-height:100svh;display:grid;place-content:center;padding:28px}h1{font-size:clamp(86px,15vw,160px)}.eyebrow{color:var(--accent)}.wrap404{max-width:780px}p{color:var(--text)}.brand{margin-bottom:3rem}</style></head>

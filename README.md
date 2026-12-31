@@ -10,7 +10,9 @@ The site brings together six software projects, an [upstream contribution to CC 
 
 ## Structure
 
-- GitHub Pages serves `docs/` from `main`. Each language has an independent HTML page with local resources. The site has no third-party runtime dependencies, analytics or remote font requests.
+- GitHub Pages serves `docs/` from `main`. Each language has an independent HTML page with local resources. The HTML, scripts, fonts and media are served together from GitHub Pages.
+- Appearance follows the device setting. The header menu also offers light and dark overrides, stored in `siri.theme`. The system option clears the override and responds to changes on the device.
+- Both languages link to the [one-page résumé](docs/assets/xinrui-zhao-resume.pdf). The preview loads on demand. Regenerate it with `pdftoppm -png -scale-to 2036 -singlefile docs/assets/xinrui-zhao-resume.pdf docs/assets/xinrui-zhao-resume`, then check the zoom, PDF links and download on both pages.
 - `src/profile.mjs` contains bilingual project descriptions, release references, technical notes and toolkit entries. The interactive table pairs each area with a project. `src/contributions.mjs` links to upstream issues, pull requests and review discussions. The project illustrations in `src/drawings.mjs` are SVG drawings.
 - `docs/assets/geometry.js` defines the three paths. The renderer in `docs/assets/signal.js` uses WebGL 2, with a Canvas 2D fallback and a static SVG when JavaScript is off. Animation stops outside the viewport and respects reduced motion on first load.
 - `docs/assets/research.js` drives the [forecast slider](https://sirizhao.github.io/#research) and the [track identity diagram](https://sirizhao.github.io/#identity). The diagram keeps the observations fixed while the paths behind a leaf change.
