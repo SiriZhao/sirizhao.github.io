@@ -104,7 +104,7 @@ async function interactions(browser,url,lang,mobile){
   await open(p,url);
   view.renderer=await q('.signal').getAttribute('data-renderer');
   equal('language',await q('html').getAttribute('lang'),lang);
-  equal('keywords',(await q('.disciplines').textContent()).trim(),'AI Agent / Robotics / Software');
+  equal('keywords',(await q('.disciplines').textContent()).trim(),lang==='en'?'Robotics / AI Agents / Software':'机器人 / AI 智能体 / 软件开发');
   ok('reduced motion',await q('[data-pause]').evaluate(b=>b.classList.contains('stopped')));
   ok('fonts loaded',await p.evaluate(()=>document.fonts.check('600 20px Manrope')&&document.fonts.check('12px Plex')));
   ok('no video preload',await p.evaluate(()=>!performance.getEntriesByType('resource').some(r=>r.name.includes('.mp4'))));
@@ -303,21 +303,25 @@ async function interactions(browser,url,lang,mobile){
     equal('returns focus',await p.evaluate(()=>document.activeElement.dataset.project),name);
   }
   await jump(p,'#research');
+  const checkQuestion=async()=>equal('view question',await q('.study .question').innerText(),
+    await q('[data-view][aria-pressed=true]').getAttribute('data-question'));
+  await checkQuestion();
   await shot(p,id+'-research');
   for(const value of [50,100,250,650,1000]){
     await q('#horizon').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input'));},value);
     const data=await p.evaluate(()=>{
       const pt=id=>['cx','cy'].map(k=>Number(document.getElementById(id).getAttribute(k)));
       const a=pt('actual'),b=pt('predicted');
-      return {output:document.querySelector('output').textContent,error:document.querySelector('[data-error]').textContent,expected:Math.hypot(a[0]-b[0],a[1]-b[1]).toFixed(1)+' px'};
+      return {output:document.querySelector('output').textContent,error:document.querySelector('[data-error]').textContent,expected:Math.hypot(a[0]-b[0],a[1]-b[1]).toFixed(1)+(document.documentElement.lang==='en'?' px':' 像素')};
     });
-    equal('horizon',data.output,value+' ms');
+    equal('horizon',data.output,value+(lang==='en'?' ms':' 毫秒'));
     equal('error distance',data.error,data.expected);
   }
   const old=await q('#target').getAttribute('transform');
   await click('[data-run]');await p.waitForTimeout(200);await click('[data-run]');
   ok('simulation moves',(await q('#target').getAttribute('transform'))!==old);
   await click('[data-view=identity]');
+  await checkQuestion();
   equal('identity permalink',new URL(p.url()).hash,'#identity');
   const points=()=>q('[data-route]:not([hidden]) circle').evaluateAll(nodes=>
     nodes.map(el=>el.getAttribute('cx')+','+el.getAttribute('cy')).sort().join(';'));
@@ -332,7 +336,30 @@ async function interactions(browser,url,lang,mobile){
   }
   await shot(p,id+'-identity');
   await audit(p,id+'-identity');
+  await click('[data-view=field]');
+  await checkQuestion();
+  equal('field permalink',new URL(p.url()).hash,'#route');
+  ok('navigation notes',await q('.study details').nth(2).evaluate(d=>d.open));
+  for(const [index,steps] of [[0,14],[2,22],[1,18]]){
+    const choice=q('[data-block]').nth(index);
+    await choice.click();
+    equal('selected scenario',await choice.getAttribute('aria-pressed'),'true');
+    const path=q('[data-lanes]:not([hidden]) .field-track');
+    // The straight route has a zero-height SVG bounding box, even with a wide stroke.
+    ok('route visible',await path.evaluate(el=>{
+      const style=getComputedStyle(el);
+      return el.getBoundingClientRect().width>0&&style.visibility==='visible'&&
+        style.stroke!=='none'&&parseFloat(style.strokeWidth)>0;
+    }));
+    equal('route steps',await path.evaluate(el=>el.points.numberOfItems-1),steps);
+    ok('visible distance', (await q('[data-travel]:visible strong').innerText()).includes(String(steps)));
+  }
+  await shot(p,id+'-field');
+  await audit(p,id+'-field');
   await click('[data-view=clip]');
+  await checkQuestion();
+  ok('localized video',await q('video').evaluate((v,suffix)=>v.src.endsWith('pestmotion'+suffix+'.mp4')&&
+    v.poster.endsWith('pestmotion-poster'+suffix+'.png'),lang==='en'?'':'-zh'));
   equal('jump permalink',new URL(p.url()).hash,'#jump');
   await p.waitForFunction(()=>{const v=document.querySelector('video');return v.error||v.currentTime>.15;},null,{timeout:14000}).catch(()=>{});
   view.video=await q('video').evaluate(v=>({duration:v.duration,seconds:v.currentTime,width:v.videoWidth,height:v.videoHeight,error:v.error?.message||null}));
@@ -432,13 +459,14 @@ async function interactions(browser,url,lang,mobile){
     }
     equal('language round trip',await q('html').getAttribute('lang'),lang);
   }
-  for(const [hash,tab] of [['#identity','identity'],['#jump','clip']]){
+  for(const [hash,tab] of [['#identity','identity'],['#route','field'],['#jump','clip']]){
     await p.evaluate(h=>{location.hash=h;},hash);
     for(const locale of [lang==='en'?'zh-CN':'en',lang]){
       await toggleLanguage(hash);
       await p.waitForFunction(expected=>document.documentElement.lang===expected,locale);
       await p.waitForFunction(h=>document.querySelector('.language').hash===h,hash);
       equal('deep link view',await q('.workbench [data-view][aria-pressed=true]').getAttribute('data-view'),tab);
+      await checkQuestion();
       ok('no auto-play on language switch',await q('video').evaluate(v=>v.paused));
     }
   }

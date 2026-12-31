@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {projects,toolkit} from '../src/profile.mjs';
+import {fieldRoute} from '../src/field.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const doc=resolve(root,'docs');
 const read=p=>readFileSync(resolve(doc,p),'utf8');
@@ -25,14 +26,21 @@ for(const [i,name] of ['index.html','zh/index.html'].entries()){
   const ids=Array.from(html.matchAll(/\bid="([^"]+)"/g),m=>m[1]);
   check('unique ids',new Set(ids).size===ids.length,name);
   check('language',html.includes('lang="'+l('en','zh-CN')+'"'),name);
-  check('keywords',html.includes('AI Agent <i>/</i> Robotics <i>/</i> Software'),name);
-  check('identity',html.includes('Siri Zhao')&&!html.includes('Applied AI'),name);
-  const notes='https://github.com/SiriZhao/SiriZhao/blob/main/'+l('README.md','README.zh-CN.md')+'#02--pestmotion';
+  check('keywords',html.includes(l('Robotics <i>/</i> AI Agents <i>/</i> Software','机器人 <i>/</i> AI 智能体 <i>/</i> 软件开发')),name);
+  check('identity',html.includes('Siri Zhao')&&html.includes(l('Nanjing Agricultural University','南京农业大学'))&&
+    html.includes(l('major in agronomy','主修农学'))&&html.includes(l('minor in computer science and technology','辅修计算机科学与技术')),name);
+  for(const role of [l('responsible for the NVIDIA Jetson host and robot simulation','负责 NVIDIA Jetson 主机和机器人仿真'),
+    l('My teammates focus on YOLO vision, mechanical design and fabrication','队友主要负责 YOLO 视觉、机械设计与制造'),
+    l('I’ll be joining them on RoboMaster','接下来我也会参与 RoboMaster')])check('robotics roles',html.includes(role),name);
+  const notes='https://github.com/SiriZhao/SiriZhao/blob/main/'+l('README.md','README.zh-CN.md')+'#01--pestmotion';
   check('localized research notes',html.includes('href="'+notes+'"'),name);
+  const suffix=l('','-zh');
+  check('localized media',html.includes('assets/pestmotion'+suffix+'.mp4')&&
+    html.includes('assets/pestmotion-poster'+suffix+'.png')&&html.includes('assets/share'+suffix+'.png'),name);
   const order=Array.from(html.matchAll(/<article class="project-card" data-id="([^"]+)"/g),m=>m[1]);
-  check('project order',order.join(',')==='cleantext,pestmotion,codetrail,alpha,recallforge',name);
-  for(const id of ['research','identity','jump'])check('research permalink',ids.includes(id),id);
-  for(const view of ['sim','identity','clip'])check('research views',html.includes('data-view="'+view+'"')&&html.includes('data-display="'+view+'"'),view);
+  check('project order',order.join(',')==='pestmotion,cleantext,alpha,codetrail,recallforge',name);
+  for(const id of ['research','identity','route','jump'])check('research permalink',ids.includes(id),id);
+  for(const view of ['sim','identity','field','clip'])check('research views',html.includes('data-view="'+view+'"')&&html.includes('data-display="'+view+'"'),view);
   for(const m of html.matchAll(/(?:href|src|poster)="([^"]+)"/g)){
     const u=m[1];
     if(u.startsWith('#')){check('anchors',ids.includes(u.substring(1)),u);continue;}
@@ -80,15 +88,25 @@ check('paired historical data',study.higherCagr.length===60 &&
   study.higherCagr.split('1').length===43 && study.lowerTurnover==='1'.repeat(60) &&
   [...study.pricedExits].filter(n=>n==='1').length===48 &&
   [...study.higherCagr].filter((n,i)=>n==='1'&&study.pricedExits[i]==='1').length===34);
-const replay=readFileSync(resolve(doc,'assets/pestmotion.mp4'));
-const blob=createHash('sha1').update('blob '+replay.length+'\0').update(replay).digest('hex');
-check('Studio jump replay',blob==='26ffd98726ce069a6f62465ecf89ef81abfd61ec');
+for(const [rows,steps] of [[[],14],[[5],18],[[3,5,7],22]]){
+  const {route,width,height,start,goal,plants,barriers}=fieldRoute(rows);
+  check('route length',route[0]===start&&route.at(-1)===goal&&route.length===steps+1);
+  const occupied=new Set([...plants,...barriers]);
+  check('route clear',barriers.length===rows.length&&route.every(id=>id>=0&&id<width*height&&!occupied.has(id)));
+  check('route steps',route.slice(1).every((id,i)=>
+    Math.abs(id%width-route[i]%width)+Math.abs(Math.floor(id/width)-Math.floor(route[i]/width))===1));
+}
+for(const [suffix,expected] of [['','26ffd98726ce069a6f62465ecf89ef81abfd61ec'],['-zh','57737b9b90a5924af36aa9caa13abae4a667f194']]){
+  const replay=readFileSync(resolve(doc,'assets/pestmotion'+suffix+'.mp4'));
+  const blob=createHash('sha1').update('blob '+replay.length+'\0').update(replay).digest('hex');
+  check('Studio jump replay',blob===expected,suffix);
+  const share=readFileSync(resolve(doc,'assets/share'+suffix+'.png'));
+  check('social preview',share.readUInt32BE(16)===1200&&share.readUInt32BE(20)===630,suffix);
+}
 const cv=readFileSync(resolve(doc,'assets/xinrui-zhao-resume.pdf'));
 const sheet=readFileSync(resolve(doc,'assets/xinrui-zhao-resume.png'));
 check('resume PDF',cv.subarray(0,5).toString()==='%PDF-');
 check('resume preview',sheet.readUInt32BE(16)===1440&&sheet.readUInt32BE(20)===2036);
-const share=readFileSync(resolve(doc,'assets/share.png'));
-check('social preview',share.readUInt32BE(16)===1200&&share.readUInt32BE(20)===630);
 const geo=createRequire(import.meta.url)('../docs/assets/geometry.js');
 for(let kind=0;kind<3;kind++){
   const a=geo.frame(kind,0),b=geo.frame(kind,geo.TAU);

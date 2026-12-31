@@ -107,7 +107,7 @@ function memory(){
     ${star(393,142,'#ff854a','recall')}
     ${star(153,129,'#ffa668','recall')}`);
 }
-function jump(){
+function jump(l){
   const sky='#85caff',mint='#6fe6c3',gold='#ffc37c';
   const t=i=>[100+i*16,48+.0046*(i*16-184)**2];
   const poly=(a,b)=>'M'+Array.from({length:b-a+1},(_,i)=>t(i+a).map(f).join(' ')).join('L');
@@ -126,8 +126,8 @@ function jump(){
       ${star(0,0,mint,'pest')}
     </g>
     ${[50,100,250].map((ms,i)=>{
-      const center=221+i*64,w=[14,26,45][i];
-      return txt(center,139,ms+(i===2?' ms':''),15,'#e5f8ff')+line('M'+(center-w/2)+' 154h'+w,gold,2.5);
+      const center=203+i*70,w=[14,26,45][i];
+      return txt(center,139,ms+(i===2?l(' ms',' 毫秒'):''),15,'#e5f8ff')+line('M'+(center-w/2)+' 154h'+w,gold,2.5);
     }).join('')}`);
 }
 
