@@ -76,9 +76,9 @@ async function layouts(browser,url,lang){
       const rect=q=>document.querySelector(q).getBoundingClientRect();
       const issues=[];
       if(root.scrollWidth>root.clientWidth+1)issues.push('page overflow '+root.scrollWidth);
-      if(Math.abs(rect('.cta a:first-child').top-rect('.cta a:nth-child(2)').top)>1)issues.push('cta wraps');
+      if([...document.querySelectorAll('.cta a')].some(el=>Math.abs(el.getBoundingClientRect().top-rect('.cta a:first-child').top)>1))issues.push('cta wraps');
       const els=['.lead','.project-card h3','.tools','.slider','.modal-tools','.scene-controls','.disciples','.disciplines','h1','.hero-foot','.sim-actions','.repo-tile','.area','.key','.clock','.location','.choices','.topbar','.interests','.graphic','.study','.connect','.footer-bar','.calendar','.contact-links'];
-      els.push('.areas','.area-label','.area-project','.area-tools','.oss-card','.oss-header','.oss-grid','.oss-keys','.oss-links');
+      els.push('.areas','.area-label','.area-project','.area-tools','.oss-card','.oss-header','.oss-grid','.oss-keys','.oss-links','.resume','.resume-actions','.route-description');
       document.querySelectorAll(els.join(',')).forEach(el=>{
         if(el.clientWidth&&el.scrollWidth>el.clientWidth+2)issues.push(el.className+' overflows '+(el.scrollWidth-el.clientWidth));
       });
@@ -94,7 +94,7 @@ async function layouts(browser,url,lang){
 }
 async function interactions(browser,url,lang,mobile){
   const viewport=mobile?{width:390,height:844}:{width:1440,height:900};
-  const p=await browser.newPage({viewport,reducedMotion:'reduce',hasTouch:mobile});
+  const p=await browser.newPage({viewport,reducedMotion:'reduce',hasTouch:mobile,colorScheme:'dark'});
   watch(p);
   const id=lang+'-'+(mobile?'mobile':'desktop');
   const view={id};
@@ -192,14 +192,53 @@ async function interactions(browser,url,lang,mobile){
   await p.mouse.move(bounds.x+bounds.width*.64,bounds.y+bounds.height*.6,{steps:6});
   await p.mouse.up();await painted();
   await compare('drag',first,false);
-  await click('.theme');
-  equal('light mode',await q('html').getAttribute('data-theme'),'light');
-  await p.waitForTimeout(450);
+  const chooseMode=async mode=>{
+    await click('.theme');
+    await click('[data-mode="'+mode+'"]');
+    equal('theme preference',await q('html').getAttribute('data-preference'),mode);
+    equal('active mode',await q('[data-mode][aria-pressed=true]').getAttribute('data-mode'),mode);
+  };
+  const color=async name=>{
+    await p.waitForFunction(c=>document.documentElement.dataset.theme===c,name);
+    equal('theme color',await q('meta[name=theme-color]').getAttribute('content'),name==='dark'?'#070e19':'#f7fbff');
+    equal('page scheme',await q('html').evaluate(el=>getComputedStyle(el).colorScheme),name);
+  };
+  await color('dark');
+  equal('starts with system',await q('html').getAttribute('data-preference'),'system');
+  await p.emulateMedia({colorScheme:'light'});await color('light');
+  await p.waitForTimeout(300);
   await audit(p,id+'-light');
   await shot(p,id+'-light');
+  await click('.theme');
+  await shot(p,id+'-theme');
+  await audit(p,id+'-theme');
+  await p.keyboard.press('Escape');
+  ok('dismiss theme picker',await q('#themes').isHidden());
+  await chooseMode('light');
+  await p.emulateMedia({colorScheme:'dark'});await color('light');
   await p.reload();await p.waitForSelector('.signal.ready',{state:'attached'});
   equal('remember theme',await q('html').getAttribute('data-theme'),'light');
-  await click('.theme');
+  await chooseMode('dark');
+  await p.emulateMedia({colorScheme:'light'});await color('dark');
+  await chooseMode('system');await color('light');
+  equal('unpin theme',await p.evaluate(()=>localStorage.getItem('siri.theme')),null);
+  await p.emulateMedia({colorScheme:'dark'});await color('dark');
+  await click('.cta [data-resume]');
+  const dialog=q('.resume-preview');
+  ok('resume preview',await dialog.isVisible());
+  const sheet=q('.sheet');
+  await q('.sheet img').evaluate(img=>img.decode());
+  equal('one-page preview',await q('.sheet img').evaluate(i=>i.naturalWidth),1440);
+  await shot(p,id+'-resume');
+  await audit(p,id+'-resume');
+  await sheet.click({position:{x:111,y:65}});
+  ok('resume zoom',await sheet.evaluate(e=>e.clientWidth>e.parentElement.clientWidth));
+  await p.keyboard.press('Escape');
+  ok('resume closes',await dialog.isHidden());
+  equal('resume focus',await p.evaluate(()=>document.activeElement.hasAttribute('data-resume')),true);
+  const cv=await p.request.get(new URL(await q('.resume-actions [download]').getAttribute('href'),p.url()).href);
+  equal('resume MIME',cv.headers()['content-type'].split(';')[0],'application/pdf');
+  ok('resume PDF',(await cv.body()).subarray(0,5).toString()==='%PDF-');
   if(mobile){
     await click('.nav-trigger');
     ok('open menu',await q('nav').isVisible());
@@ -253,7 +292,7 @@ async function interactions(browser,url,lang,mobile){
   }
   await jump(p,'#research');
   await shot(p,id+'-research');
-  for(const value of [100,650,1000]){
+  for(const value of [50,100,250,650,1000]){
     await q('#horizon').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input'));},value);
     const data=await p.evaluate(()=>{
       const pt=id=>['cx','cy'].map(k=>Number(document.getElementById(id).getAttribute(k)));
@@ -266,10 +305,41 @@ async function interactions(browser,url,lang,mobile){
   const old=await q('#target').getAttribute('transform');
   await click('[data-run]');await p.waitForTimeout(200);await click('[data-run]');
   ok('simulation moves',(await q('#target').getAttribute('transform'))!==old);
+  await click('[data-view=identity]');
+  equal('identity permalink',new URL(p.url()).hash,'#identity');
+  const points=()=>q('[data-route]:not([hidden]) circle').evaluateAll(nodes=>
+    nodes.map(el=>el.getAttribute('cx')+','+el.getAttribute('cy')).sort().join(';'));
+  const endpoints=await points();
+  equal('two visible tracks',await q('[data-route]:not([hidden]) circle').count(),10);
+  for(const path of ['1','0']){
+    await click('[data-path="'+path+'"]');
+    equal('same detections',await points(),endpoints);
+    equal('selected path',await q('[data-route]:not([hidden])').getAttribute('data-route'),path);
+    ok('route description',await q('[data-explanation="'+path+'"]').isVisible());
+    equal('track A endpoint',await q('[data-route]:not([hidden]) .target-id').first().getAttribute('y'),path==='1'?'92':'256');
+  }
+  await shot(p,id+'-identity');
+  await audit(p,id+'-identity');
   await click('[data-view=clip]');
+  equal('jump permalink',new URL(p.url()).hash,'#jump');
   await p.waitForFunction(()=>{const v=document.querySelector('video');return v.error||v.currentTime>.15;},null,{timeout:14000}).catch(()=>{});
   view.video=await q('video').evaluate(v=>({duration:v.duration,seconds:v.currentTime,width:v.videoWidth,height:v.videoHeight,error:v.error?.message||null}));
   await shot(p,id+'-replay');
+  for(const [index,time] of [7.36,10.08,12.16,13.76].entries()){
+    const button=q('[data-seek]').nth(index);
+    await button.click();
+    await p.waitForFunction(t=>{
+      const v=document.querySelector('video');
+      return !v.seeking && v.paused && v.readyState>=2 && Math.abs(v.currentTime-t)<.04;
+    },time);
+    equal('selected key frame',await button.getAttribute('aria-current'),'true');
+    ok('unobstructed freeze frame',await q('video').evaluate(v=>!v.controls));
+    if(index>=2)await shot(p,id+(index===2?'-descent':'-landing'));
+  }
+  await audit(p,id+'-jump');
+  await click('.continue-video');
+  await p.waitForFunction(()=>{const v=document.querySelector('video');return v.controls && !v.paused;});
+  ok('restore native controls',await q('.continue-video').isHidden());
   await click('[data-view=sim]');
   ok('video stops',await q('video').evaluate(v=>v.paused));
   for(const i of [1,2,0]){
@@ -321,7 +391,15 @@ async function interactions(browser,url,lang,mobile){
     if(mobile)await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
     else await p.mouse.click(r.x+r.width/2,r.y+r.height/2);
   };
-  for(const hash of ['#about','#open-source']){
+  for(const hash of ['#about','#resume','#open-source']){
+    if(hash==='#resume'){
+      await p.evaluate(()=>{location.hash='#resume'});
+      await p.waitForFunction(()=>document.querySelector('.language').hash==='#resume');
+      await shot(p,id+'-internship');
+      await click('.resume-actions [data-resume]');
+      equal('reset zoom',await sheet.getAttribute('aria-pressed'),'false');
+      await click('.resume-preview .close');
+    }
     if(hash==='#open-source'){
       await p.evaluate(()=>{location.hash='#open-source'});
       await p.waitForFunction(()=>document.querySelector('.language').hash==='#open-source');
@@ -342,6 +420,23 @@ async function interactions(browser,url,lang,mobile){
     }
     equal('language round trip',await q('html').getAttribute('lang'),lang);
   }
+  for(const [hash,tab] of [['#identity','identity'],['#jump','clip']]){
+    await p.evaluate(h=>{location.hash=h;},hash);
+    for(const locale of [lang==='en'?'zh-CN':'en',lang]){
+      await toggleLanguage(hash);
+      await p.waitForFunction(expected=>document.documentElement.lang===expected,locale);
+      await p.waitForFunction(h=>document.querySelector('.language').hash===h,hash);
+      equal('deep link view',await q('.workbench [data-view][aria-pressed=true]').getAttribute('data-view'),tab);
+      ok('no auto-play on language switch',await q('video').evaluate(v=>v.paused));
+    }
+  }
+  // A deep link opens the poster without preloading any MP4 data.
+  await q('[data-seek]').nth(1).click();
+  await p.waitForFunction(()=>{
+    const v=document.querySelector('video');
+    return !v.seeking && v.paused && v.readyState>=2 && Math.abs(v.currentTime-10.08)<.04;
+  },null,{timeout:15000});
+  equal('direct seek from poster',await q('[data-seek][aria-current=true]').innerText(),lang==='en'?'Apex':'最高点');
   await click('.footer-bar a:last-child');
   await p.waitForTimeout(100);
   equal('back to top',await p.evaluate(()=>Math.round(scrollY)),0);
@@ -366,6 +461,7 @@ async function fallback(browser,url){
   watch(plain);await plain.goto(url);
   ok('static fallback',await plain.locator('.signal img').evaluate(el=>el.naturalWidth>0));
   equal('no-js projects',await plain.locator('.project-card a[href^="https://github.com/"]').count(),4);
+  ok('no-js resume',await plain.locator('.cta a[href$=".pdf"]').isVisible());
   ok('no-js replay',await plain.locator('video').isVisible());
   equal('no-js table',await plain.locator('#toolkit-table tbody tr').count(),11);
   await plain.locator('.area summary').first().click();
@@ -390,7 +486,7 @@ async function fallback(browser,url){
     assert.deepEqual(issues,[],'Layout issues '+JSON.stringify(issues));
     assert.deepEqual(violations,[],'Accessibility issues '+JSON.stringify(violations));
     assert.deepEqual(report.errors,[]);
-    for(const view of report.views)ok('video playback',view.video.seconds>0 && view.video.width>0 && Math.abs(view.video.duration-12)<1,JSON.stringify(view));
+    for(const view of report.views)ok('video playback',view.video.seconds>0 && view.video.width===1600 && view.video.height===900 && Math.abs(view.video.duration-15)<.05,JSON.stringify(view));
   }finally{
     if(browser)await browser.close();server.close();
     if(output)fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));

@@ -4,19 +4,38 @@
   const theme=document.querySelector('.theme');
   const menu=document.querySelector('.nav-trigger');
   const nav=document.getElementById('primary');
-  function applyTheme(mode){
-    root.dataset.theme=mode;
-    const label=theme.dataset[mode==='dark'?'light':'dark'];
-    theme.setAttribute('aria-label',label);
-    theme.title=label;
-    document.querySelector('meta[name=theme-color]').content=mode==='dark'?'#070e19':'#f7fbff';
-    window.dispatchEvent(new Event('themechange'));
+  const appearance=document.querySelector('.appearance');
+  const choices=document.getElementById('themes');
+  const modes=choices.querySelectorAll('[data-mode]');
+  const syncAppearance=()=>{
+    for(const b of modes){
+      const active=b.dataset.mode===root.dataset.preference;
+      b.setAttribute('aria-pressed',String(active));
+      if(active)theme.title=theme.getAttribute('aria-label')+' · '+b.textContent;
+    }
+  };
+  function showChoices(open){
+    choices.hidden=!open;
+    theme.setAttribute('aria-expanded',String(open));
   }
-  applyTheme(root.dataset.theme);
-  theme.addEventListener('click',()=>{
-    applyTheme(root.dataset.theme==='dark'?'light':'dark');
-    try{localStorage.setItem('siri.theme',root.dataset.theme);}catch{}
+  theme.addEventListener('click',()=>showChoices(choices.hidden));
+  for(const b of modes)b.addEventListener('click',()=>{
+    window.dispatchEvent(new CustomEvent('chooseappearance',{detail:b.dataset.mode}));
+    showChoices(false);
+    theme.focus({preventScroll:true});
   });
+  window.addEventListener('themechange',syncAppearance);
+  document.addEventListener('click',e=>{if(!appearance.contains(e.target))showChoices(false);});
+  appearance.addEventListener('focusout',e=>{
+    if(e.relatedTarget && !appearance.contains(e.relatedTarget))showChoices(false);
+  });
+  appearance.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!choices.hidden){
+      showChoices(false);
+      theme.focus({preventScroll:true});
+    }
+  });
+  syncAppearance();
   const closeMenu=()=>{
     nav.classList.remove('open');
     menu.setAttribute('aria-expanded','false');
@@ -41,6 +60,7 @@
   const language=document.querySelector('.language');
   const links=Array.from(nav.querySelectorAll('a'));
   const chapters=links.map(link=>document.getElementById(link.hash.slice(1)));
+  const resume=document.getElementById('resume');
   const contribution=document.getElementById('open-source');
   function syncActive() {
     const line=Math.min(innerHeight*.38,280);
@@ -55,7 +75,10 @@
     const {top,bottom}=contribution.getBoundingClientRect();
     const atContribution=links[current].hash==='#about' && bottom>line &&
       (top<=line || (location.hash==='#open-source' && top<innerHeight && scrollY+innerHeight>=root.scrollHeight-1));
-    const hash=atContribution?'#open-source':current?links[current].hash:'';
+    const section=current?links[current].hash:'';
+    const cv=resume.getBoundingClientRect();
+    const atResume=section==='#about' && cv.top<=line && (cv.bottom>line || (location.hash==='#resume' && cv.top>0));
+    const hash=atResume?'#resume':atContribution?'#open-source':chapters[current].dataset.fragment||section;
     language.setAttribute('href',target+(location.protocol==='file:'?'index.html':'')+hash);
   }
   let pending=false;
@@ -66,6 +89,7 @@
   window.addEventListener('scroll',scheduleNav,{passive:true});
   window.addEventListener('resize',scheduleNav);
   window.addEventListener('hashchange',scheduleNav);
+  window.addEventListener('researchview',scheduleNav);
   nav.addEventListener('focusout',e=>{
     if(!nav.contains(e.relatedTarget) && e.relatedTarget!==menu)closeMenu();
   });
@@ -82,6 +106,34 @@
     }
   },{threshold:.04});
   document.querySelectorAll('.section-head,.project-card,.repo-tile,.study,.oss-card,.activity,.interests').forEach(el=>observer.observe(el));
+
+  // The preview comes from the PDF. Normal links still work in a new tab or without JS.
+  const preview=document.querySelector('.resume-preview');
+  const sheet=preview.querySelector('.sheet');
+  const viewport=preview.querySelector('.sheet-scroll');
+  for(const link of document.querySelectorAll('[data-resume]')){
+    if(!preview.showModal)continue;
+    link.setAttribute('aria-haspopup','dialog');
+    link.addEventListener('click',e=>{
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+      e.preventDefault();
+      preview.showModal();
+      viewport.scrollTo(0,0);
+    });
+  }
+  sheet.addEventListener('click',e=>{
+    // Preserve the point being inspected when switching magnification.
+    const rect=sheet.getBoundingClientRect();
+    const x=e.detail?e.clientX:rect.left+viewport.clientWidth/2;
+    const y=e.detail?e.clientY:rect.top+viewport.clientHeight/2;
+    const zoom=sheet.getAttribute('aria-pressed')!=='true';
+    sheet.setAttribute('aria-pressed',String(zoom));
+    const scaled=sheet.getBoundingClientRect();
+    viewport.scrollBy((x-rect.left)*(scaled.width/rect.width-1),(y-rect.top)*(scaled.height/rect.height-1));
+  });
+  preview.querySelector('.close').addEventListener('click',()=>preview.close());
+  preview.addEventListener('click',e=>{if(e.target===preview)preview.close();});
+  preview.addEventListener('close',()=>sheet.setAttribute('aria-pressed','false'));
 
   // Accessible, linkable project views. Native dialog takes care of inert
   // background content, tab containment, focus return and the Escape key.

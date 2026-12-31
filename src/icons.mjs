@@ -9,6 +9,7 @@ const paths = {
   plus:'<path d="M4 12h16m-8-8v16"/>',
   pause:'<path d="M8 6v12m8-12v12" stroke-width="3.4"/>',
   play:'<path d="M7 5.9c0-1 .8-1.3 1.7-.8l10 6.1c.7.4.7 1.2 0 1.6l-10 6.1c-.9.5-1.7.2-1.7-.8z" fill="currentColor" stroke-width="1"/>',
+  system:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/>',
   sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 1.5v2m0 17v2M1.5 12h2m17 0h2M4.5 4.5 6 6m12 12 1.5 1.5m-15 0L6 18M18 6l1.5-1.5"/>',
   moon:'<path d="M20.5 14A9 9 0 0 1 10 3.5 8.9 8.9 0 1 0 20.5 14Z"/>',
   globe:'<circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4.1" ry="9.4"/><path d="M3 12h18"/>',

@@ -1,4 +1,4 @@
-/* Explanatory simulation only. No camera, inference service or robot connection. */
+/* Prediction and tracking diagrams, plus the recorded Studio replay. */
 (() => {
   'use strict';
   const $=sel=>document.querySelector(sel);
@@ -55,17 +55,75 @@
   }
   play.addEventListener('click',()=>run(!running));
   horizon.addEventListener('input',update);
-  viewButtons.forEach(button=>button.addEventListener('click',()=>{
-    viewButtons.forEach(el=>el.setAttribute('aria-pressed',String(el===button)));
-    const clip=button.dataset.view==='clip';
-    $('[data-display=sim]').hidden=clip;
-    $('[data-display=clip]').hidden=!clip;
-    $('.bench-head .eyebrow').hidden=clip;
-    if(clip){
-      run(false);
-      video.play().catch(()=>{video.controls=true;});
-    }else video.pause();
+  const resume=$('.continue-video');
+  function showPlayer(){
+    resume.hidden=true;
+    video.controls=true;
+  }
+  resume.addEventListener('click',()=>{
+    showPlayer();
+    video.focus({preventScroll:true});
+    video.play().catch(showPlayer);
+  });
+  video.addEventListener('play',showPlayer);
+  video.addEventListener('error',showPlayer);
+  const fragments={sim:'#research',identity:'#identity',clip:'#jump'};
+  const panels=board.querySelectorAll('[data-display]');
+  function selectView(view,fromButton=false){
+    viewButtons.forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.view===view)));
+    panels.forEach(el=>{el.hidden=el.dataset.display!==view;});
+    if(view!=='sim')run(false);
+    if(view!=='clip'){video.pause();showPlayer();}
+    else if(fromButton)video.play().catch(()=>{video.controls=true;});
+    const hash=fragments[view];
+    $('#research').dataset.fragment=hash;
+    if(fromButton && location.hash!==hash)history.replaceState(history.state,'',hash);
+    window.dispatchEvent(new Event('researchview'));
+  }
+  viewButtons.forEach(el=>el.addEventListener('click',()=>selectView(el.dataset.view,true)));
+  function followFragment(){
+    const view=Object.keys(fragments).find(key=>fragments[key]===location.hash);
+    if(view)selectView(view);
+  }
+  window.addEventListener('hashchange',followFragment);
+  followFragment();
+  const routes=board.querySelectorAll('[data-path]');
+  routes.forEach(button=>button.addEventListener('click',()=>{
+    routes.forEach(el=>el.setAttribute('aria-pressed',String(el===button)));
+    board.querySelectorAll('[data-route]').forEach(el=>{
+      el.toggleAttribute('hidden',el.dataset.route!==button.dataset.path);
+    });
+    board.querySelectorAll('[data-explanation]').forEach(el=>{
+      el.hidden=el.dataset.explanation!==button.dataset.path;
+    });
   }));
+  const moments=board.querySelectorAll('[data-seek]');
+  let pendingTime=null;
+  function seek(){
+    if(pendingTime===null)return;
+    video.currentTime=pendingTime;
+    pendingTime=null;
+  }
+  video.addEventListener('loadedmetadata',seek);
+  moments.forEach(el=>el.addEventListener('click',()=>{
+    video.pause();
+    // Keep the native controls clear of the insect at the bottom of the frame.
+    video.controls=false;
+    resume.hidden=false;
+    pendingTime=Number(el.dataset.seek);
+    if(video.readyState>=HTMLMediaElement.HAVE_METADATA)seek();
+    else video.preload='auto';
+  }));
+  function markMoment(){
+    for(const el of moments){
+      if(video.paused && Math.abs(video.currentTime-Number(el.dataset.seek))<.08)
+        el.setAttribute('aria-current','true');
+      else el.removeAttribute('aria-current');
+    }
+  }
+  video.addEventListener('seeked',markMoment);
+  video.addEventListener('play',markMoment);
+  video.addEventListener('pause',markMoment);
   new IntersectionObserver(entries=>{
     onscreen=entries[0].isIntersecting;
     if(!onscreen)video.pause();

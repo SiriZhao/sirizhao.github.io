@@ -12,7 +12,7 @@ export function openSource(l) {
     <div class="oss-grid">
       <div>
         <h4>CC Switch · ${l('Qwen Token Plan','千问额度查询')}</h4>
-        <p>${l('A CC Switch user wanted to check their Qwen quota at a glance. My patch puts the remaining quota, a reset countdown and a refresh button on the provider card.','有位用户想在 CC Switch 里直接看千问 Token Plan 还剩多少额度。我提交的改动把剩余额度、重置倒计时和刷新按钮放在了供应商卡片上。')}</p>
+        <p>${l('I used to open a separate dashboard to check my Qwen allowance. My patch puts the balance and reset countdown on the provider card. The card and system tray share one query.','以前我每次查千问额度，都要另开一个页面。我把剩余额度和重置倒计时放进了供应商卡片，让卡片和系统托盘共用一次查询。')}</p>
         <div class="oss-links">
           ${link('pull/11056',l('Pull request #11056','查看 PR #11056'))}
           ${link('issues/7484',l('Feature request #7484','需求讨论 #7484'))}
