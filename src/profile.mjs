@@ -62,7 +62,7 @@ export function toolkit(l) {
   return [
     ['eye',l('Computer vision','计算机视觉'),'OpenCV|YOLO|Kalman|IMM|Mahalanobis|IDF1',l('I replay crossings to spot identity swaps and measure how far each forecast lands from the observed position.','对照录像检查两只虫子交错时有没有认错目标，测量预测位置和实际位置的距离。'),'research'],
     ['chip',l('Edge computing','边缘计算'),'K230|CanMV|Jetson Orin NX|ARM64 Linux|USB|RTSP|NVDEC|TensorRT|CUDA Graphs',l('I bring two camera feeds into the Jetson and time decoding and inference separately.','在 Jetson 上接收两路视频，分别测量解码和模型推理的耗时。'),'research'],
-    ['orbit',l('Robotics','机器人'),'ROS 2 Jazzy|DDS|Gazebo Harmonic|EKF|SLAM Toolbox|Nav2|AMCL|A*',l('I map a simulated field in Gazebo, localize the robot and test how it gets around obstacles between crop rows.','在 Gazebo 里给机器人建图、定位，测试它能不能沿着作物行绕开障碍。'),'research'],
+    ['orbit',l('Robotics','机器人'),'ROS 2 Jazzy|DDS|Gazebo Harmonic|EKF|SLAM Toolbox|Nav2|AMCL|A*',l('I map a simulated soybean field in Gazebo and test how the robot gets around obstacles on its patrol route.','在 Gazebo 里给模拟的大豆田建图，测试机器人沿垄巡检时怎么绕开障碍。'),'research'],
     ['code',l('Languages','编程语言'),'Python|C|JavaScript|TypeScript|SQL',l('I record each step of an algorithm in CodeTrail so students can compare implementations.','在码途里记下算法每一步的变量值，方便回看和比较不同写法。'),'codetrail'],
     ['nodes',l('AI agents','AI 智能体'),'Agent Skills|MCP|Pydantic|JSON Schema|SQLite',l('Agents can pick up an existing backtest in Alpha Mosaic or resume a lesson in RecallForge.','让几个智能体接着同一次回测往下做，也让 AI 助教记得上次讲到了哪里。'),'alpha'],
     ['spark',l('AI applications','AI 应用'),'LLM APIs|llama.cpp|GGUF',l('In CleanText, I compare edits from local and cloud models against the original text.','在 CleanText 里接入本地和云端模型，逐处对照润色前后的文字。'),'cleantext'],
