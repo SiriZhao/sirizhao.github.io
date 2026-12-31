@@ -124,12 +124,15 @@
   sheet.addEventListener('click',e=>{
     // Preserve the point being inspected when switching magnification.
     const rect=sheet.getBoundingClientRect();
-    const x=e.detail?e.clientX:rect.left+viewport.clientWidth/2;
-    const y=e.detail?e.clientY:rect.top+viewport.clientHeight/2;
+    const frame=viewport.getBoundingClientRect();
+    const x=e.detail?e.clientX:frame.left+viewport.clientWidth/2;
+    const y=e.detail?e.clientY:frame.top+viewport.clientHeight/2;
+    const u=(x-rect.left)/rect.width, v=(y-rect.top)/rect.height;
     const zoom=sheet.getAttribute('aria-pressed')!=='true';
     sheet.setAttribute('aria-pressed',String(zoom));
     const scaled=sheet.getBoundingClientRect();
-    viewport.scrollBy((x-rect.left)*(scaled.width/rect.width-1),(y-rect.top)*(scaled.height/rect.height-1));
+    // On a phone the dialog also moves when its height changes.
+    viewport.scrollBy(scaled.left+u*scaled.width-x,scaled.top+v*scaled.height-y);
   });
   preview.querySelector('.close').addEventListener('click',()=>preview.close());
   preview.addEventListener('click',e=>{if(e.target===preview)preview.close();});
