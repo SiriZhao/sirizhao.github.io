@@ -10,12 +10,12 @@ function engine(l) {
     ['React','Web Worker','WASM','Rust']
   ];
   return `<div class="demo" data-demo="pipeline">
-    <h4>${l('Follow a table through the parser','跟随一张表格走完解析过程')}</h4>
+    <h4>${l('How does the same table get to Word?','同一张表格，怎么转到 Word 里？')}</h4>
     <div class="choices">${choice(0,l('Desktop','桌面端'),true)}${choice(1,l('Browser','浏览器'))}</div>
     ${chains.map((chain,i)=>`<div data-result="${i}"${i?' hidden':''}>
       <div class="pipeline">${chain.map(n=>`<code>${n}</code>`).join(icon('right',15))}</div>
-      <p>${i?l('A worker calls a WASM build of the Rust parser while the editor stays responsive.','工作线程调用 Rust 解析器的 WASM 构建版本，编辑器可以继续响应输入。'):
-       l('The desktop host sends a job to the Python process, which calls a native Rust library.','桌面宿主把任务发给 Python 进程，后者调用原生 Rust 库。')}</p></div>`).join('')}
+      <p>${i?l('A Web Worker runs the Rust parser as WebAssembly. You can keep typing while it processes the table.','浏览器把解析工作交给 Web Worker，运行编译成 WebAssembly 的 Rust 代码。这时你还可以继续编辑。'):
+       l('The desktop app hands the table to a Python process, which calls the Rust parser.','桌面应用把表格交给 Python 进程，再由它调用 Rust 解析器。')}</p></div>`).join('')}
   </div>`;
 }
 function trace(l) {
@@ -39,9 +39,9 @@ function experiments(l) {
   const counts=[study.lowerTurnover,study.higherCagr,
     [...study.higherCagr].filter((_,i)=>study.pricedExits[i]==='1').join('')];
   const notes=[
-    l('Keeping stocks a few places below the cutoff reduced turnover in all 60 comparisons. The median reduction was 34.61%.','持仓跌出入选线几名时再多留一阵，60 组对照的换手率都下降了，降幅中位数为 34.61%。'),
-    l('Annualized net returns increased in 42 of the 60 paired runs.','60 对比较中有 42 对的年化净收益提高。'),
-    l('In the 48 pairs with prices for every exit, 34 showed higher annualized net returns.','有 48 组对照能查到每一笔卖出的价格，其中 34 组的年化净收益有所提高。')
+    l('Allowing a small drop in rank before selling reduced turnover in all 60 comparisons. The median drop in turnover was 34.61%.','持仓跌出入选名单后，给它留几名缓冲再卖。60 组对照里，换手率都降了，降幅的中位数是 34.61%。'),
+    l('Annualized net returns rose in 42 of the 60 comparisons.','60 组对照里，有 42 组的年化净收益率提高了。'),
+    l('Of the 48 pairs with a price for every sale, 34 saw higher annualized net returns.','有 48 组对照能查到每笔卖出的价格，其中 34 组的年化净收益率提高了。')
   ];
   return `<div class="demo" data-demo="study">
     <h4>${l('Earlier study · What if we wait to sell?','早期实验 · 跌出排名后，晚一点卖会怎样？')}</h4>
@@ -55,7 +55,7 @@ function experiments(l) {
 }
 function recall(l) {
   return `<div class="demo" data-demo="quiz">
-    <h4>${l('Try an original recall question','试一道原创回忆题')}</h4>
+    <h4>${l('Can you predict the output?','先猜猜运行结果')}</h4>
     <p>${l('What does the last line print in JavaScript?','这段 JavaScript 的最后一行会输出什么？')}</p>
     <pre><code><b>const</b> score = 0;
 console.log(score ?? 5);</code></pre>
@@ -65,7 +65,7 @@ console.log(score ?? 5);</code></pre>
       l('That would be true for score || 5. Check which two values trigger ?? and try again.','如果写成 score || 5，才会得到 5。想想哪两种值会触发 ??，再试一次。'),
       l('The variable has already been assigned a numeric value. Look again at the first line.','变量已经被赋予一个数值。再看一下第一行。')
     ].map((p,i)=>`<p data-result="${i}" hidden>${p}</p>`).join('')}</div>
-    <p class="fine">${l('Local example with preset feedback. No model calls or saved responses.','本地示例使用预设反馈，不调用模型，也不保存作答。')}</p>
+    <p class="fine">${l('Try a different answer to compare how ?? and || handle zero.','换一个答案试试，看看 ?? 和 || 遇到 0 时有什么区别。')}</p>
   </div>`;
 }
 export const demos={cleantext:engine,codetrail:trace,alpha:experiments,recallforge:recall};

@@ -1,4 +1,4 @@
-/* Prediction and tracking diagrams, plus the recorded Studio replay. */
+/* Prediction, tracking and navigation diagrams, plus the Studio replay. */
 (() => {
   'use strict';
   const $=sel=>document.querySelector(sel);
@@ -6,6 +6,8 @@
   const video=board.querySelector('video');
   const horizon=$('#horizon'), play=$('[data-run]');
   const viewButtons=board.querySelectorAll('[data-view]');
+  const forecast=$('output[for=horizon]'),residual=$('[data-error]');
+  const question=$('.study .question');
   const period=2*Math.PI/.56;
   const pos=t=>[320+201*Math.sin(.56*t),166+85*Math.sin(1.12*t+.46)];
   const xy=p=>p.map(n=>n.toFixed(2)).join(' ');
@@ -32,10 +34,10 @@
     $('#residual').setAttribute('d','M'+xy(actual)+'L'+xy(predicted));
     $('#target').setAttribute('transform','translate('+xy(now)+')');
     dot($('#actual'),actual);dot($('#predicted'),predicted);
-    $('[data-error]').textContent=error.toFixed(1)+' px';
+    residual.textContent=error.toFixed(1)+' '+residual.dataset.unit;
   }
   function update() {
-    $('output[for=horizon]').textContent=horizon.value+' ms';render();
+    forecast.textContent=horizon.value+' '+forecast.dataset.unit;render();
   }
   function queue() {
     if(running && onscreen && !raf && !document.hidden)raf=requestAnimationFrame(tick);
@@ -67,11 +69,18 @@
   });
   video.addEventListener('play',showPlayer);
   video.addEventListener('error',showPlayer);
-  const fragments={sim:'#research',identity:'#identity',clip:'#jump'};
+  const fragments={sim:'#research',identity:'#identity',field:'#route',clip:'#jump'};
   const panels=board.querySelectorAll('[data-display]');
+  const notes=document.querySelectorAll('.study details');
   function selectView(view,fromButton=false){
-    viewButtons.forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.view===view)));
+    viewButtons.forEach(el=>{
+      const selected=el.dataset.view===view;
+      el.setAttribute('aria-pressed',String(selected));
+      if(selected)question.textContent=el.dataset.question;
+    });
     panels.forEach(el=>{el.hidden=el.dataset.display!==view;});
+    // The route example accompanies the navigation notes.
+    notes[view==='field'?2:0].open=true;
     if(view!=='sim')run(false);
     if(view!=='clip'){video.pause();showPlayer();}
     else if(fromButton)video.play().catch(()=>{video.controls=true;});
@@ -86,7 +95,8 @@
     if(view)selectView(view);
   }
   window.addEventListener('hashchange',followFragment);
-  followFragment();
+  if(Object.values(fragments).includes(location.hash))followFragment();
+  else question.textContent=viewButtons[0].dataset.question;
   const routes=board.querySelectorAll('[data-path]');
   routes.forEach(button=>button.addEventListener('click',()=>{
     routes.forEach(el=>el.setAttribute('aria-pressed',String(el===button)));
@@ -95,6 +105,16 @@
     });
     board.querySelectorAll('[data-explanation]').forEach(el=>{
       el.hidden=el.dataset.explanation!==button.dataset.path;
+    });
+  }));
+  const lanes=board.querySelectorAll('[data-block]');
+  lanes.forEach(button=>button.addEventListener('click',()=>{
+    lanes.forEach(el=>el.setAttribute('aria-pressed',String(el===button)));
+    board.querySelectorAll('[data-lanes]').forEach(el=>{
+      el.toggleAttribute('hidden',el.dataset.lanes!==button.dataset.block);
+    });
+    board.querySelectorAll('[data-travel]').forEach(el=>{
+      el.hidden=el.dataset.travel!==button.dataset.block;
     });
   }));
   const moments=board.querySelectorAll('[data-seek]');

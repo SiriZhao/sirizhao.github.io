@@ -62,10 +62,10 @@ function page(zh) {
   const lang=l('en','zh-CN');
   const prefix=zh?'../':'./';
   const path=base+(zh?'zh/':'');
-  const title='Siri Zhao — AI Agent / Robotics / Software';
+  const title=l('Siri Zhao — Robotics, AI agents and software','Siri Zhao · 机器人、AI 智能体与软件开发');
   const description=l(
-    'Open-source projects and research by Siri Zhao. Explore AI agents, robotic perception, motion prediction and cross-platform software.',
-    'Siri Zhao 的开源软件与研究主页。探索 AI 智能体、机器人感知、运动预测和跨平台软件。'
+    'I study agronomy and computer science at Nanjing Agricultural University. See my work on robot vision, motion prediction and open-source tools for AI agents.',
+    '我是 Siri Zhao，在南京农业大学读本科。这里有我的农业机器人研究、运动预测实验，以及为 AI 智能体和编程学习做的开源工具。'
   );
   const nav=[['home','Home','首页'],['projects','Projects','项目'],['research','Research','研究'],['toolkit','Toolkit','技术栈'],['about','About','关于']];
   const navLinks=nav.map(([id,en,cn],i)=>`<a href="#${id}"${i?'':' aria-current="location"'}>${l(en,cn)}</a>`).join('');
@@ -87,8 +87,8 @@ function page(zh) {
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
   <meta property="og:locale" content="${l('en_US','zh_CN')}">
-  <meta property="og:image" content="${base}assets/share.png">
-  <meta property="og:image:alt" content="${l('Siri Zhao, AI Agent / Robotics / Software, with a blue and teal wireframe loop','Siri Zhao 的个人标志、三个技术方向与蓝绿色三维线框双环')}">
+  <meta property="og:image" content="${base}assets/share${l('','-zh')}.png">
+  <meta property="og:image:alt" content="${l('Siri Zhao · Robotics, AI agents and software','Siri Zhao · 机器人、AI 智能体与软件开发')}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -132,8 +132,8 @@ function page(zh) {
           <div class="intro">
             <div class="eyebrow location"><span class="beacon"></span>${l('Nanjing, China','中国 · 南京')}<span class="slash">/</span><span class="clock" aria-hidden="true">UTC+8</span></div>
             <h1 id="name">Siri Zhao<span>.</span></h1>
-            <p class="disciplines" lang="en">AI Agent <i>/</i> Robotics <i>/</i> Software</p>
-            <p class="lead">${l('I’m an undergraduate at Nanjing Agricultural University. I build open-source tools for AI agents and study how robots track moving targets.','我在南京农业大学读本科，平时为 AI 智能体做开源工具，也研究机器人怎样跟住移动的目标。')}</p>
+            <p class="disciplines">${l('Robotics <i>/</i> AI Agents <i>/</i> Software','机器人 <i>/</i> AI 智能体 <i>/</i> 软件开发')}</p>
+            <p class="lead">${l('I’m an undergraduate at Nanjing Agricultural University. I study how robots track moving targets and build open-source tools for AI agents.','我在南京农业大学读本科，研究机器人怎么跟住移动的目标，也给 AI 智能体做开源工具。')}</p>
             <div class="cta">
               <a class="button primary" href="#projects">${l('Projects','探索项目')}${icon('down',18)}</a>
               <a class="button secondary" data-resume href="${prefix}assets/xinrui-zhao-resume.pdf" hreflang="zh-CN" type="application/pdf" target="_blank" rel="noopener" aria-label="${l('Résumé in Chinese, PDF','个人简历，中文 PDF')}" title="${l('Résumé in Chinese · PDF','单页简历 · PDF')}">${icon('file',17)}${l('Résumé','个人简历')}</a>
@@ -152,10 +152,10 @@ function page(zh) {
           </div>
         </div>
         <div class="hero-foot">
-          <a href="#projects" class="scroll-note eyebrow">${icon('scroll',21)}${l('Scroll to explore','向下探索')}</a>
+          <a href="#projects" class="scroll-note eyebrow">${icon('scroll',21)}${l('Scroll for projects','往下看项目')}</a>
           <div class="scene-controls" hidden>
             <div class="scene-info eyebrow" aria-live="polite" aria-atomic="true">
-              <span class="figure">FIG. <b data-count>01</b></span>
+              <span class="figure">${l('FIG.','图')} <b data-count>01</b></span>
               <span class="line"></span><span data-caption data-names="${l('Signal loop|Trefoil knot|Toroidal helix','信号双环|三叶结|环面螺线')}">${l('Signal loop','信号双环')}</span>
             </div>
             <div class="scene-buttons">

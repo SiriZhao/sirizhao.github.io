@@ -22,8 +22,8 @@ h4,dt{font-size:17px;font-weight:740;letter-spacing:-.018em}
 .project-card{display:flex;flex-direction:column;overflow:hidden}
 [data-id=pestmotion] .project-art{background:radial-gradient(ellipse at center,#0b3540,#081622)}
 @media (min-width:761px){
-  [data-id=recallforge]{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
-  [data-id=recallforge] .project-art{display:grid;align-items:center;border-bottom:0;border-right:1px solid var(--line)}
+  [data-id=pestmotion]{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+  [data-id=pestmotion] .project-art{display:grid;align-items:center;border-bottom:0;border-right:1px solid var(--line)}
 }
 .project-card:hover,.repo-tile:hover,.project-card:focus-within{transform:translateY(-5px);border-color:color-mix(in srgb,var(--accent) 47%,var(--line));box-shadow:0 16px 38px #0109121f}
 .project-card:focus-within{outline:2px solid var(--accent);outline-offset:3px}
@@ -38,6 +38,12 @@ h4,dt{font-size:17px;font-weight:740;letter-spacing:-.018em}
 .project-card:is(:hover,:focus-within) .illustration{transform:scale(1.05)}
 .project-card:is(:hover,:focus-within) .trace{animation:trace 3.5s linear infinite}
 @keyframes trace{to{stroke-dashoffset:-192}}
+.art-label{position:absolute;inset:17px auto auto 20px;display:flex;gap:12px;align-items:center;color:#c3d6e9;font-size:12px;font-weight:600;line-height:1.4}
+.art-label b{font:500 12px/1.4 var(--mono);letter-spacing:.05em;color:#70e3ce}
+.watch-jump{display:flex;align-items:center;gap:8px;margin-top:18px;color:var(--accent);font-size:14px;font-weight:650}
+.project-art{padding:31px 0 4px}
+.project-art .illustration{mask-image:linear-gradient(transparent,#000 12%,#000 92%,transparent)}
+[data-id=pestmotion] .card-copy{align-self:center}
 .version{position:absolute;top:17px;right:20px;font:400 11px/1.6 var(--mono);letter-spacing:.035em;color:#acc2db}
 .card-copy{display:flex;flex-direction:column;flex:1;padding:clamp(23px,2.25vw,38px)}
 .corner,.bordered{display:grid;place-content:center;flex:none;width:36px;height:36px;border:1px solid color-mix(in srgb,var(--line),var(--dim) 22%);border-radius:50%;color:var(--text)}
@@ -102,7 +108,7 @@ input[type=range]{cursor:pointer;height:25px;accent-color:var(--accent);min-widt
 .research-grid,.about-grid{display:grid;grid-template-columns:1.24fr 1fr;gap:clamp(36px,5vw,90px);align-items:start}
 .workbench{overflow:hidden;background:var(--bg);position:relative;padding:clamp(16px,1.85vw,30px);font-size:14px}
 .bench-head{justify-content:space-between;gap:16px;margin-bottom:20px}
-.bench-head .choices{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+.bench-head .choices{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .bench-head .choices button{padding-inline:3px;height:100%;min-height:40px}
 .encounter{width:100%}
 .encounter text{font:600 23px var(--font);text-anchor:middle}
@@ -111,11 +117,17 @@ input[type=range]{cursor:pointer;height:25px;accent-color:var(--accent);min-widt
 .route-picker{padding-top:15px;border-top:1px solid var(--line)}
 .route-description{margin-top:12px;color:var(--text);line-height:1.7}
 .study details p+p{margin-top:12px}
-#identity,#jump{scroll-margin-top:22px}
-@media(max-width:390px){
-  .bench-head .choices{grid-template-columns:1fr 1fr 1.24fr;gap:4px}
-  .bench-head .choices button{font-size:11px}
+#identity,#route,#jump{scroll-margin-top:22px}
+@media(max-width:450px){
+  .bench-head .choices{grid-template-columns:1fr 1fr}
 }
+.field-map{display:block;width:100%}
+.field-map .plants{color:var(--accent);opacity:.84}
+.field-map text{font-family:var(--font);font-weight:600}
+.lane-picker{display:grid;grid-template-columns:repeat(3,1fr)}
+.workbench .lane-picker button{padding-inline:2px;min-height:39px}
+.route-description strong{color:var(--accent)}
+.study .roles{font-size:15px;line-height:1.76;margin:-11px 0 21px;color:var(--text)}
 #forecast{width:100%;color:var(--line);background:radial-gradient(ellipse at center,var(--subtle),transparent 90%)}
 .legend{justify-content:center;gap:clamp(14px,1.8vw,30px);flex-wrap:wrap;font:400 11px var(--mono);margin:9px 0 21px;color:var(--text)}
 .legend span::before{content:"";display:inline-block;width:14px;border-top:2px solid var(--accent);vertical-align:middle;margin-right:7px}
@@ -265,6 +277,7 @@ html:not(.js) [data-display=clip][hidden]{display:block!important}
   .card-copy p{max-width:100%}
   .tags{gap:6px}
   .tags li{font-size:11px;padding:3px 7px}
+  .art-label{inset:9px auto auto 12px;font-size:11px;gap:9px}
   .version{font-size:10px;top:8px;right:12px}
   /* Keep the header associations when the tools move below each row title. */
   .areas,.areas tbody{display:block}

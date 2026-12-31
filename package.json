@@ -2,7 +2,7 @@
   "name": "sirizhao-portfolio",
   "version": "1.0.0",
   "private": true,
-  "description": "Siri Zhao — AI Agent / Robotics / Software",
+  "description": "Siri Zhao — Robotics, AI agents and software",
   "scripts": {
     "build": "node scripts/build.mjs",
     "preview": "node scripts/server.cjs",

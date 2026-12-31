@@ -3,6 +3,7 @@ import {icon,mark} from './icons.mjs';
 import {drawings} from './drawings.mjs';
 import {demos} from './demos.mjs';
 import {github,projects,toolkit} from './profile.mjs';
+import {fieldDemo} from './field.mjs';
 import {identityDemo} from './identity.mjs';
 import {openSource} from './contributions.mjs';
 
@@ -13,30 +14,31 @@ const tags=tools=>`<ul class="tags">${tools.map(t=>`<li>${t}</li>`).join('')}</u
 
 function work(l) {
   const featured=projects(l);
-  const cards=[...featured];
-  cards.splice(1,0,{
+  const cards=[{
     id:'pestmotion',name:'PestMotion',version:l('Research','本科科研'),
-    summary:l('How does an agricultural robot follow a moving insect? Watch one jump in slow motion and compare each forecast with what happened next.','农业机器人怎样跟住一只跳起来的虫子？慢放一段起跳和落地的画面，看看预测点和实际轨迹相差多远。'),
-    tools:['K230','Jetson Orin NX','TensorRT','ROS 2']
-  });
+    tag:l('Agricultural robotics','农业机器人'),
+    summary:l('An insect jumps. Where will it be a tenth of a second later? I write the tracking software that runs on our robot’s Jetson computer. I also build the simulation we use to test navigation.','虫子突然跳起来，十分之一秒后会在哪儿？我在农业机器人的 Jetson 主机上跟踪它、预测它的位置，也在仿真里测试机器人怎么绕开障碍。'),
+    tools:['Jetson Orin NX','TensorRT','ROS 2','Gazebo']
+  },...featured];
   const smaller=[
-    ['RecallForge AI','recallforge-ai','book',l('Trace study cards and mock exams back to the source page or slide.','从学习卡片和模拟题回溯到文档原页或课件原文。')],
-    ['Meridian Alpha','meridian-alpha','graph',l('Replay portfolio decisions with a SQLite ledger and recorded risk checks.','借助 SQLite 账本和风险检查记录，回放组合决策过程。')]
+    ['RecallForge AI','recallforge-ai','book',l('Make flashcards from a PDF and jump back to the page you studied.','把讲义做成学习卡片和模拟题，复习时能翻回原文。')],
+    ['Meridian Alpha','meridian-alpha','graph',l('Revisit a simulated trade and see the market data behind it.','回看模拟交易，查到做决定时的行情和风险记录。')]
   ];
   return `<section id="projects" class="chapter" aria-labelledby="projects-heading">
     <div class="wrap">
-      ${kicker('01',l('Selected work','作品集'))}
+      ${kicker('01',l('Projects','项目'))}
       <div class="section-head">
-        <h2 id="projects-heading">${l('Selected projects','精选项目')}</h2>
+        <h2 id="projects-heading">${l('Featured projects','代表项目')}</h2>
         ${external(github+'?tab=repositories',l('All repositories','全部仓库'))}
       </div>
       <div class="projects-grid">
-        ${cards.map(p=>`<article class="project-card" data-id="${p.id}">
-          <div class="project-art">${drawings[p.id]()}<span class="version">${p.version}</span></div>
+        ${cards.map((p,i)=>`<article class="project-card" data-id="${p.id}">
+          <div class="project-art">${drawings[p.id](l)}<span class="art-label"><b>${String(i+1).padStart(2,'0')}</b>${p.tag}</span><span class="version">${p.version}</span></div>
           <div class="card-copy">
             <h3><a ${p.repo?`href="${github}/${p.repo}" data-project="${p.id}" aria-haspopup="dialog"`:'href="#jump"'}>${p.name}<span class="corner">${icon(p.repo?'right':'down',21)}</span></a></h3>
             <p>${p.summary}</p>
             ${tags(p.tools)}
+            ${p.repo?'':`<span class="watch-jump">${icon('play',15)}${l('Watch the jump · 15 s','看起跳与落地 · 15 秒')}</span>`}
           </div>
         </article>`).join('')}
         ${smaller.map(([name,repo,sym,desc])=>`<a class="repo-tile" href="${github}/${repo}" target="_blank" rel="noopener">
@@ -67,37 +69,46 @@ function research(l,prefix){
     [267,l('Takeoff','起跳')],[284,l('Apex','最高点')],
     [297,l('Descent','下降')],[307,l('Landing','落地')]
   ];
+  const clip=prefix+'assets/pestmotion'+l('','-zh')+'.mp4';
+  const poster=prefix+'assets/pestmotion-poster'+l('','-zh')+'.png';
+  const questions={
+    sim:l('What happens when the target turns?','目标突然转弯，预测还准吗？'),
+    identity:l('Did the two insects trade places?','叶子后面出来的，还是刚才那只吗？'),
+    field:l('How does the robot get around an obstacle?','前面这条路堵了，机器人怎么绕过去？'),
+    clip:l('How do you follow an insect in midair?','虫子跳起来，机器人怎么跟上？')
+  };
   const tracks=[
-    ['target',l('Algorithm · Motion prediction','算法 · 轨迹与预测'),[
-      l('Two insects disappear behind a leaf. Did they cross paths or turn back? I vary the distance between two simulated tracks and the time between observations. I use IDF1 to measure how consistently the tracker keeps the two identities straight.','两只虫在叶片背后消失，又从两侧出现。它们是擦肩而过，还是各自折返？我在仿真里改变两条轨迹的间距和采样频率，用 IDF1 衡量跟踪器能否一直认对目标。'),
-      l('A short stretch of track reveals a turn. A longer one smooths out jitter. My multi-scale predictor weighs both using recent errors at each horizon. Watch the orange dots change direction as the insect starts to fall.','短轨迹能及时反映转弯，长轨迹能平滑抖动。多尺度预测器根据各个预测时距下的近期误差，调整长短两段轨迹的权重。看一看跳跃回放，虫子开始下落时，橙色预测点什么时候跟着转向？')
+    ['target',l('Tracking and prediction','跟踪与预测'),[
+      l('Two insects disappear behind a leaf. Did they pass each other or turn back? Try both paths in the tracking demo. I use crossings like this to find out when my tracker confuses one insect for the other.','两只虫子同时钻到叶片后面。再出现时，它们是擦肩而过了，还是各自掉了头？在「目标跟踪」里换个走法试试。我用这样的例子研究算法在什么情况下会把两只虫子认反。'),
+      l('For the jump replay, I use a short stretch of track to catch a sudden turn and a longer one to smooth out jitter. Recent errors tell the predictor how much weight to give each one at 50, 100 and 250 milliseconds.','看最近几帧，容易发现虫子突然转向。多看一段，预测就不容易被画面抖动带偏。跳跃回放里的算法会根据最近的误差，分别调整两段轨迹在 50、100 和 250 毫秒预测中的权重。')
     ],['Kalman','CV / CA','CTRV-lite','IMM','IDF1']],
-    ['chip',l('Vision · Two cameras, four views','视觉 · 两路相机，四个视图'),[
-      l('We completed Phase I on-device integration. A Kendryte K230 running CanMV sends two 1080p video streams over USB to a Jetson Orin NX. I can follow both feeds side by side in the Windows workbench.','我们完成了第一阶段实机联调。运行 CanMV 的 Kendryte K230 通过 USB 向 Jetson Orin NX 传送两路 1080p 视频。在 Windows 工作台上，我能并排回看两路画面。'),
-      l('For each frame, TensorRT processes a full view of the plant and a closer crop together. We merge duplicate boxes before updating the tracks for that camera. I use frame timestamps to trace delays from capture through decoding and inference.','TensorRT 把同一帧的全图和局部一起送入模型。全图交代目标在植株上的位置，局部便于看清小目标。合并重复的检测框后，再更新这一路的轨迹。我对照每帧的时间戳，找出延迟积累在采集、解码还是推理环节。')
+    ['chip',l('Two cameras and a Jetson','两台相机和一台 Jetson'),[
+      l('We completed the first phase of on-device integration. A K230 running CanMV sends two 1080p video streams over USB. On the Jetson Orin NX I decode both with NVDEC and run the YOLO model my teammates work on.','第一阶段实机联调已经完成。K230 运行 CanMV，通过 USB 传来两路 1080p 视频。我在 Jetson Orin NX 上用 NVDEC 解码，部署并运行队友负责的 YOLO 模型。'),
+      l('I send a full frame and a close crop through TensorRT together. The crop helps pick out a small insect. The full frame shows where it is on the plant. I merge duplicate boxes and use timestamps to track down delays in the Windows replay tool.','我把同一帧的全图和局部一起交给 TensorRT。放大局部能看清小目标，全图能看出它在植株的什么位置。合并重复的检测框后，我可以在 Windows 工作台上并排回放两路录像，逐帧查找延迟。')
     ],['H.264','NVDEC','YOLO','TensorRT','CUDA Graphs']],
-    ['orbit',l('Robotics · Planning the next view','机器人 · 选择下一处观察点'),[
-      l('A planner needs to know how old a prediction is. I replay two simulated streams over ROS 2 and DDS, pause one receiver and check whether old observations arrive in a burst when it resumes.','规划模块收到一条预测时，先要知道这条消息在路上花了多久。我用 ROS 2 和 DDS 回放两路仿真数据，暂停接收其中一路，再看恢复时旧观测会不会集中涌入。'),
-      l('In Gazebo, our team fused wheel and IMU data, mapped the scene and used Nav2 to revisit a goal. Next I want to map the tracked insect into robot coordinates and test when moving along a crop row gives the camera a clearer view.','在 Gazebo 中，团队融合车轮里程计和惯性测量数据，建图后用 Nav2 引导机器人返回目标点。接下来，我想把虫子的位置映射到车体坐标系，试试视线被叶片挡住时，沿作物行移动多远能再看见它。')
-    ],['ROS 2 Jazzy','Gazebo','EKF','SLAM Toolbox','Nav2']]
+    ['orbit',l('Robot simulation and navigation','机器人仿真与导航'),[
+      l('I built the robot simulation in Gazebo. I combine wheel odometry and IMU readings, build a map with SLAM Toolbox and use AMCL and Nav2 to get back to a chosen spot. Try blocking a few lanes in the route demo to see A* find another way through the rows.','我在 Gazebo 里搭建机器人仿真，融合车轮里程计和惯性测量数据，用 SLAM Toolbox 建图、AMCL 定位、Nav2 导航。在「导航仿真」里试着挡住几条路，看看 A* 怎么帮机器人绕过去。'),
+      l('I also replay messages over ROS 2 and DDS. If a forecast looks 100 milliseconds ahead and spends 60 in transit, the robot has 40 left to act. Next I’ll join the RoboMaster work and connect the Jetson to the C board and chassis controls.','我还用 ROS 2 和 DDS 回放消息，测量延迟。比如，预测的是 100 毫秒后的位置，传输用掉 60 毫秒，就只剩 40 毫秒让机器人反应。接下来我会参与 RoboMaster 开发，和队友一起联调 Jetson、C 板和底盘控制系统。')
+    ],['ROS 2 Jazzy','Gazebo','EKF','SLAM Toolbox','Nav2','A*']]
   ];
   return `<section id="research" class="chapter alternate" aria-labelledby="research-heading">
     <div class="wrap" id="identity">
       ${kicker('02',l('Research · Agricultural robotics','本科科研 · 智慧农业机器人'))}
       <div class="section-head"><h2 id="research-heading">PestMotion</h2>
-        ${external(github+'/SiriZhao/blob/main/'+l('README.md','README.zh-CN.md')+'#02--pestmotion',l('Research notes','研究笔记'))}
+        ${external(github+'/SiriZhao/blob/main/'+l('README.md','README.zh-CN.md')+'#01--pestmotion',l('Project on GitHub','阅读项目介绍'))}
       </div>
       <div class="research-grid" id="jump">
-        <div class="workbench">
+        <div class="workbench" id="route">
           <div class="bench-head">
             <div class="choices" role="group" aria-label="${l('PestMotion demonstrations','PestMotion 演示')}">
-              <button type="button" data-view="sim" aria-pressed="true">${l('Forecast','预测模拟')}</button>
-              <button type="button" data-view="identity" aria-pressed="false">${l('Tracking','目标跟踪')}</button>
-              <button type="button" data-view="clip" aria-pressed="false">${l('Jump replay','跳跃回放')}</button>
+              <button type="button" data-view="sim" data-question="${questions.sim}" aria-pressed="true">${l('Forecast','预测模拟')}</button>
+              <button type="button" data-view="identity" data-question="${questions.identity}" aria-pressed="false">${l('Tracking','目标跟踪')}</button>
+              <button type="button" data-view="field" data-question="${questions.field}" aria-pressed="false">${l('Route','导航仿真')}</button>
+              <button type="button" data-view="clip" data-question="${questions.clip}" aria-pressed="false">${l('Replay','跳跃回放')}</button>
             </div>
           </div>
           <div data-display="sim">
-            <svg id="forecast" role="img" aria-label="${l('A synthetic curved path and a constant-velocity prediction','合成曲线与匀速预测对照')}" viewBox="0 0 640 338">
+            <svg id="forecast" role="img" aria-label="${l('A simulated turn and a constant-velocity forecast','模拟一个转弯，对照匀速预测和实际路径')}" viewBox="0 0 640 338">
               <defs>
                 <pattern id="measurement-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="currentColor" fill="none"/></pattern>
                 <radialGradient id="focus-glow"><stop stop-color="#51d5c1" stop-opacity=".27"/><stop offset="1" stop-color="#51d5c1" stop-opacity="0"/></radialGradient>
@@ -118,27 +129,29 @@ function research(l,prefix){
             <div class="legend"><span>${l('Observed','观测轨迹')}</span><span>${l('Future path','后续轨迹')}</span><span>${l('CV forecast','匀速预测')}</span></div>
             <div class="sim-actions">
               <button class="plain bordered stopped" data-run type="button" data-play="${l('Run simulation','播放模拟')}" data-stop="${l('Pause simulation','暂停模拟')}" aria-label="${l('Run simulation','播放模拟')}">${icon('play',17)}${icon('pause',17)}</button>
-              <label class="slider">${l('Horizon','预测时长')}<input type="range" id="horizon" min="50" max="1000" step="50" value="250"><output for="horizon">250 ms</output></label>
-              <div class="residual">${l('Error','误差')} <strong data-error>–</strong></div>
+              <label class="slider">${l('Horizon','预测时长')}<input type="range" id="horizon" min="50" max="1000" step="50" value="250"><output for="horizon" data-unit="${l('ms','毫秒')}">250 ${l('ms','毫秒')}</output></label>
+              <div class="residual">${l('Error','误差')} <strong data-error data-unit="${l('px','像素')}">–</strong></div>
             </div>
-            <p class="caption">${l('Synthetic trajectory, in pixels. Move the slider to see how a turn changes the forecast error.','合成轨迹，单位为像素。拖动滑块，观察转弯如何影响预测误差。')}</p>
+            <p class="caption">${l('Drag the slider to predict further ahead. Watch the gap between the two dots as the simulated target turns.','拖动滑块，试着往更远的时间预测。模拟的目标转弯时，看看预测点和实际位置差了多少。')}</p>
           </div>
           ${identityDemo(l)}
+          ${fieldDemo(l)}
           <div data-display="clip" hidden>
             <div class="replay-media">
-              <video controls playsinline preload="none" poster="${prefix}assets/pestmotion-poster.png"
-                aria-label="${l('PestMotion Studio, takeoff to landing','PestMotion Studio 起跳与落地回放')}" aria-describedby="jump-caption" src="${prefix}assets/pestmotion.mp4"></video>
+              <video controls playsinline preload="none" poster="${poster}"
+                aria-label="${l('PestMotion Studio, takeoff to landing','PestMotion Studio 起跳与落地回放')}" aria-describedby="jump-caption" src="${clip}"></video>
               <button type="button" class="continue-video" hidden aria-label="${l('Resume playback','继续播放')}">${icon('play',21)}</button>
             </div>
             <div class="choices freeze" role="group" aria-label="${l('Pause the slow replay at a key frame','定格慢放画面')}">
               ${moments.map(([frame,label])=>`<button type="button" data-seek="${((130+(frame-254)*4+2)/25).toFixed(2)}">${label}</button>`).join('')}
             </div>
-            <p class="caption" id="jump-caption">${l('The blue line traces the jump. Orange dots show forecasts 50, 100 and 250 ms ahead. On the second pass, the rings mark predictions made 100 ms earlier. Watch how they line up with the descent.','蓝线记录已走过的轨迹，橙点标出 50、100 和 250 毫秒后的预测位置。第二遍放慢到四分之一速，空心圆标出 100 毫秒前的预测。沿蓝线往下看，目标落地前，哪些预测点最贴近轨迹？')}</p>
-            <a class="text-link" href="${prefix}assets/pestmotion.mp4" download="PestMotion-Jump.mp4">${l('Download replay · 15 s','下载回放 · 15 秒')}${icon('down',16)}</a>
+            <p class="caption" id="jump-caption">${l('The blue line traces the insect’s path. The orange dots predict where it will be in 50, 100 and 250 milliseconds. In the slower replay, each ring marks a prediction made 100 milliseconds earlier. Compare it with the blue line as the insect falls.','蓝线是虫子走过的轨迹，橙点是模型预测的 50、100 和 250 毫秒后的位置。第二遍是慢动作，空心圆标出了 100 毫秒前的预测。试着停在下降那一帧，对照蓝线看看差了多少。')}</p>
+            <a class="text-link" href="${clip}" download="PestMotion-Jump${l('','-zh')}.mp4">${l('Download replay · 15 s','下载回放 · 15 秒')}${icon('down',16)}</a>
           </div>
         </div>
         <div class="study">
-          <p class="question">${l('Where will the insect be when the robot reacts?','机器人做出反应时，虫子会在哪里？')}</p>
+          <p class="question">${questions.clip}</p>
+          <p class="roles">${l('I’m responsible for the NVIDIA Jetson host and robot simulation. My teammates focus on YOLO vision, mechanical design and fabrication, and RoboMaster development. I’ll be joining them on RoboMaster next.','我负责 NVIDIA Jetson 主机和机器人仿真。队友主要负责 YOLO 视觉、机械设计与制造，以及 RoboMaster 开发。接下来我也会参与 RoboMaster 的开发和联调。')}</p>
           ${tracks.map(([sym,title,body,tools],i)=>`<details name="tracks" ${i?'':'open'}>
             <summary>${icon(sym,19)}<span>${title}</span>${icon('plus',18)}</summary>
             <div>${body.map(text=>`<p>${text}</p>`).join('')}${tags(tools)}</div>
@@ -211,7 +224,7 @@ function resume(l,prefix){
   return `<section id="resume" class="resume" aria-labelledby="resume-heading">
     <div>
       <h3 id="resume-heading">${icon('file',21)}${l('Internship interests','实习意向')}</h3>
-      <p>${l('I’m looking for internships in embodied AI, perception and motion prediction for autonomous driving, or AI agent development.','我希望把目标跟踪和运动预测的研究带到具身智能与智能驾驶场景，也在寻找 AI Agent 开发实习。')}</p>
+      <p>${l('I’m looking for internships in embodied AI, perception and motion prediction for autonomous driving, or AI agent development. I particularly enjoy testing how a robot’s vision model responds to changes in lighting and camera angle.','我想找一份具身智能、智能驾驶感知与预测，或 AI 智能体开发方向的实习。我尤其喜欢在机器人上调试视觉模型，看看换了光线和视角，效果会怎么变。')}</p>
     </div>
     <div class="resume-actions">
       <a class="button secondary" data-resume href="${url}" type="application/pdf" hreflang="zh-CN" target="_blank" rel="noopener">${l('Résumé in Chinese','查看简历')}${icon('external',16)}</a>
@@ -237,12 +250,12 @@ function resume(l,prefix){
 function about(l,prefix){
   return `<section id="about" class="chapter alternate" aria-labelledby="about-heading">
     <div class="wrap">
-      ${kicker('04',l('About','关于我'))}
+      ${kicker('04',l('Background','个人经历'))}
       <div class="about-grid">
         <div>
-          <h2 id="about-heading">${l('Behind the code','代码背后')}</h2>
-          <p>${l('I started at Nanjing Agricultural University in 2025. I’m majoring in agronomy and minoring in computer science and technology.','我是 Siri Zhao，南京农业大学 2025 级本科生，主修农学，辅修计算机科学与技术。')}</p>
-          <p>${l('I build tools I wish I had in class. One lets me edit the equations in my notes after exporting them to Word. Another lets me step through a program and find the line that changed the answer.','有些项目的灵感来自课堂。整理实验笔记时，我想把公式带到 Word 里接着改。学算法时，我又想把程序倒回去几步，看看究竟是哪一行改写了答案。')}</p>
+          <h2 id="about-heading">${l('About me','关于我')}</h2>
+          <p>${l('I joined Nanjing Agricultural University in 2025. I’m pursuing a major in agronomy and a minor in computer science and technology.','我是南京农业大学 2025 级本科生，主修农学，辅修计算机科学与技术。')}</p>
+          <p>${l('A couple of my projects started with small frustrations in class. I wanted to edit an equation in Word after copying it from my notes. And when a program gave me the wrong answer, I wanted to rewind it and see which line changed a value. That’s how CleanText Studio and CodeTrail got started.','我做的几个开源项目，起点都是上课时碰到的小麻烦。笔记里的公式粘到 Word 里，怎么才能接着改？程序算错了，能不能倒回去看哪一行把变量改了？这两个问题后来变成了 CleanText Studio 和 CodeTrail。')}</p>
         </div>
         <div class="interests">
           <h3>${l('What I’m exploring','正在探索')}</h3>
@@ -257,9 +270,9 @@ function about(l,prefix){
       ${openSource(l)}
       ${contributions(l)}
       <div class="connect">
-        <div><h3>${l('Let’s compare notes.','欢迎交流。')}</h3>
-          <p>${l('I’d love to hear about your research or what you built with one of my projects.','欢迎聊聊你的研究，或分享你用这些项目做了什么。')}</p></div>
-        <div class="contact-links">${external(github,icon('github',19)+'@SiriZhao','button primary')}${external(github+'/CleanText-Studio/discussions',l('Discussions','项目讨论'))}</div>
+        <div><h3>${l('Research and collaboration','交流与合作')}</h3>
+          <p>${l('I’d love to work with people in embodied AI, autonomous driving and AI agents. How do you keep track of a target through an occlusion? How can one agent check another’s work? If you’re working on questions like these, I’d like to hear from you.','我想认识做具身智能、智能驾驶和 AI 智能体的朋友。目标被挡住以后，怎么认出它？几个智能体一起做研究，怎么互相核对结果？如果你也在琢磨这些问题，欢迎找我聊聊。')}</p></div>
+        <div class="contact-links">${external(github,icon('github',19)+'@SiriZhao','button primary')}<a class="text-link" href="#resume">${l('Résumé & contact','简历与联系方式')}${icon('up',16)}</a></div>
       </div>
     </div>
   </section>
